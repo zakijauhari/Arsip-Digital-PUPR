@@ -1,0 +1,113 @@
+// Skema Prisma untuk ArsipDigital-PUPR (Sistem Informasi Arsip Dokumen PUPR)
+//
+// Catatan portabilitas:
+// - Nilai `role`, `status`, dan `access_level` disimpan sebagai String dan
+//   divalidasi di lapisan aplikasi (Zod). Ini membuat skema tetap portabel
+//   antara SQLite (pengembangan) dan PostgreSQL (deployment) tanpa bergantung
+//   pada enum native database.
+// - `tags` disimpan sebagai String sederhana (dipisah koma) untuk MVP.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  username     String    @unique
+  email        String    @unique
+  passwordHash String
+  role         String // admin | archivist | viewer
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  documents        Document[]    @relation("DocumentUploader")
+  archivedDocuments Document[]   @relation("DocumentArchiver")
+  categories       Category[]
+  activityLogs     ActivityLog[]
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  documents Document[]
+
+  @@index([isActive])
+}
+
+model Document {
+  id            String    @id @default(cuid())
+  documentNumber String?
+  title         String
+  categoryId    String
+  category      Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  documentType  String?
+  documentDate  DateTime?
+  receivedDate  DateTime?
+  unitName      String?
+  sender        String?
+  recipient     String?
+  description   String?
+  tags          String?
+  note          String?
+  accessLevel   String    @default("internal") // internal | restricted
+
+  originalFileName String
+  storedFileName   String
+  storagePath      String
+  mimeType         String
+  fileSize         Int
+
+  uploadedById String
+  uploadedBy   User   @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  status     String    @default("active") // active | archived
+  archivedAt DateTime?
+  archivedById String?
+  archivedBy User?    @relation("DocumentArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([title])
+  @@index([documentNumber])
+  @@index([categoryId])
+  @@index([documentDate])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String?
+  entityId   String?
+  description String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([action])
+  @@index([createdAt])
+  @@index([userId])
+}
