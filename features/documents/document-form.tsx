@@ -259,7 +259,7 @@ export function DocumentForm({
             {ACCESS_LEVEL_OPTIONS.map((option) => (
               <label
                 key={option.value}
-                className="flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm hover:bg-muted/50"
+                className="flex cursor-pointer items-start gap-2 rounded-xl border bg-card p-3.5 text-sm transition-colors hover:bg-accent/50"
               >
                 <input
                   type="radio"

@@ -142,7 +142,7 @@ export default async function UsersPage({
         {result.total === 0 ? (
           <EmptyState title="Tidak ada akun ditemukan" description="Ubah filter pencarian." />
         ) : (
-          <div className="rounded-xl border bg-card">
+          <div className="surface overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>

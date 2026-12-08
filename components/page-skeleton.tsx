@@ -29,8 +29,7 @@ export function PageSkeleton({
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="w-full max-w-md space-y-3">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-7 w-64" />
+          <Skeleton className="h-8 w-64" />
           <Skeleton className="h-4 w-full max-w-sm" />
         </div>
         <Skeleton className="h-9 w-36" />
@@ -39,24 +38,24 @@ export function PageSkeleton({
       {stats > 0 ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: stats }).map((_, index) => (
-            <Skeleton key={index} className="h-24 rounded-xl" />
+            <Skeleton key={index} className="h-24 rounded-2xl" />
           ))}
         </div>
       ) : null}
 
-      {showFilter ? <Skeleton className="h-44 rounded-xl" /> : null}
+      {showFilter ? <Skeleton className="h-32 rounded-2xl" /> : null}
 
       {panels > 0 ? (
         <div className="grid gap-6 lg:grid-cols-2">
           {Array.from({ length: panels }).map((_, index) => (
-            <Skeleton key={index} className="h-64 rounded-xl" />
+            <Skeleton key={index} className="h-64 rounded-2xl" />
           ))}
         </div>
       ) : null}
 
       <div className="space-y-3">
         <Skeleton className="h-4 w-56" />
-        <div className="space-y-2 rounded-xl border bg-card p-4">
+        <div className="surface space-y-2 p-4">
           {Array.from({ length: rows }).map((_, index) => (
             <Skeleton key={index} className="h-9 w-full" />
           ))}

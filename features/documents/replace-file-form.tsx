@@ -39,7 +39,7 @@ export function ReplaceFileForm({
         </Alert>
       ) : null}
 
-      <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+      <div className="rounded-xl border bg-muted/40 p-3.5 text-sm">
         <p className="text-muted-foreground">Berkas saat ini</p>
         <p className="font-medium break-all">{currentFileName}</p>
       </div>

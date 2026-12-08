@@ -65,7 +65,7 @@
  *   tepi logo menyatu dan emblem emasnya seolah mengambang.
  */
 :root {
-  --background: oklch(0.985 0.003 106);
+  --background: oklch(0.973 0.008 265);
   --foreground: oklch(0.266 0.017 275);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.266 0.017 275);
@@ -76,16 +76,16 @@
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.968 0.005 264);
   --secondary-foreground: oklch(0.32 0.03 264);
-  --muted: oklch(0.972 0.004 264);
+  --muted: oklch(0.955 0.009 265);
   --muted-foreground: oklch(0.491 0.03 271);
   /* Permukaan hover netral bernuansa navy (bukan emas, agar tetap nyaman dibaca). */
-  --accent: oklch(0.955 0.012 264);
+  --accent: oklch(0.945 0.016 265);
   --accent-foreground: oklch(0.3 0.1 264);
   --destructive: oklch(0.55 0.22 27);
   --success: oklch(0.55 0.13 160);
   --success-foreground: oklch(0.99 0 0);
-  --border: oklch(0.92 0.005 264);
-  --input: oklch(0.9 0.007 264);
+  --border: oklch(0.925 0.008 265);
+  --input: oklch(0.905 0.01 265);
   /* Ring fokus harus terlihat di latar terang → navy, bukan emas. */
   --ring: #01037c;
   --chart-1: #01037c;
@@ -93,7 +93,7 @@
   --chart-3: oklch(0.6 0.12 225);
   --chart-4: oklch(0.68 0.12 190);
   --chart-5: oklch(0.62 0.02 270);
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   /* Rail navy identik dengan latar kotak logo → tepi logo menyatu. */
   --sidebar: #01037c;
   --sidebar-foreground: oklch(0.92 0.015 264);
@@ -155,6 +155,11 @@
   html {
     @apply font-sans;
   }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
   ::selection {
     background-color: color-mix(in oklch, var(--foreground) 18%, transparent);
   }
@@ -165,16 +170,71 @@
 }
 
 @layer components {
-  /*
-   * Label mikro ala editorial: mono, huruf kapital, jarak antar-huruf lebar.
-   * Dipakai untuk eyebrow, satuan statistik, dan label kolom.
-   */
+  /* Label kecil: huruf biasa, tenang, tidak berteriak. */
   .micro-label {
-    font-family: var(--font-geist-mono);
-    font-size: 0.6875rem;
-    line-height: 1;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: 0;
     color: var(--muted-foreground);
+  }
+
+  /*
+   * Permukaan kartu: tanpa garis tebal, hanya cincin tipis + bayangan
+   * bernuansa navy (bukan abu-abu) sehingga kartu terasa "terangkat" lembut.
+   */
+  .surface {
+    background: var(--card);
+    border-radius: var(--radius-2xl);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent),
+      0 1px 2px color-mix(in oklch, var(--sidebar) 6%, transparent),
+      0 14px 30px -20px color-mix(in oklch, var(--sidebar) 28%, transparent);
+  }
+
+  /*
+   * Motif gambar teknik (blueprint): kisi tipis seperti kertas gambar
+   * konstruksi. Dipakai di panel navy saja (login & sapaan dashboard).
+   * Isi di dalamnya wajib memakai class `relative`.
+   */
+  .blueprint {
+    position: relative;
+    isolation: isolate;
+  }
+  .blueprint::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, oklch(1 0 0 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(1 0 0 / 0.07) 1px, transparent 1px),
+      linear-gradient(to right, oklch(1 0 0 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(1 0 0 / 0.035) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    mask-image: radial-gradient(110% 100% at 100% 0%, #000 15%, transparent 72%);
+    -webkit-mask-image: radial-gradient(110% 100% at 100% 0%, #000 15%, transparent 72%);
+  }
+
+  /* Satu momen gerak: batang grafik tumbuh saat halaman dibuka. */
+  .bar-grow {
+    transform-origin: bottom;
+    animation: bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow {
+    animation: none;
   }
 }

@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 export default function ForbiddenPage() {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background p-6 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive ring-1 ring-destructive/15">
+      <span className="flex size-16 items-center justify-center rounded-3xl bg-destructive/10 text-destructive">
         <ShieldAlert className="size-7" aria-hidden="true" />
       </span>
-      <p className="micro-label mt-2">Error 403</p>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Akses <span className="text-primary">ditolak</span>
+      <p className="mt-2 font-mono text-sm font-semibold tabular-nums text-muted-foreground">403</p>
+      <h1 className="text-3xl font-bold tracking-tight">
+        Akses ditolak
       </h1>
       <p className="max-w-md text-sm text-muted-foreground">
         Anda tidak memiliki izin untuk membuka halaman ini. Jika Anda merasa ini keliru,

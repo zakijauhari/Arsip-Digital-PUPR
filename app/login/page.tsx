@@ -9,48 +9,47 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-svh lg:grid-cols-2">
-      {/* Panel kiri: identitas sistem (desktop) — navy agar logo menyatu. */}
-      <div className="relative hidden flex-col justify-between border-r border-sidebar-border bg-sidebar p-10 text-sidebar-foreground lg:flex">
-        <div className="flex items-center gap-2.5">
+    <main className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
+      {/* Panel kiri: kertas gambar teknik berlatar navy — identitas Dinas PUPR. */}
+      <div className="blueprint hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground lg:flex">
+        <div className="relative flex items-center gap-3">
           <BrandMark />
-          <span className="text-sm font-semibold tracking-tight">ArsipDigital-PUPR</span>
+          <div>
+            <p className="text-sm font-bold tracking-tight text-white">ArsipDigital-PUPR</p>
+            <p className="text-xs text-sidebar-foreground/65">Dinas PUPR Provinsi Riau</p>
+          </div>
         </div>
 
-        <div className="max-w-md">
-          <p className="micro-label text-sidebar-foreground/60">Dinas PUPR Provinsi Riau</p>
-          <h1 className="mt-4 text-4xl leading-tight font-semibold tracking-tight text-balance">
-            Arsip yang rapi,{" "}
-            <span className="text-sidebar-primary">terlacak</span>, dan aman.
+        <div className="relative max-w-lg">
+          <h1 className="text-5xl leading-[1.08] font-bold tracking-tight text-balance text-white">
+            Semua arsip dinas, tertata dan mudah dicari.
           </h1>
-          <p className="mt-4 text-sm text-sidebar-foreground/70">
-            Sistem Informasi Pengarsipan Dokumen — kelola, telusuri, dan laporkan arsip
-            digital dalam satu tempat.
+          <p className="mt-5 max-w-md text-base leading-relaxed text-sidebar-foreground/75">
+            Simpan dokumen, telusuri berdasarkan kategori dan tahun, lalu unduh laporan
+            kearsipan dalam satu tempat.
           </p>
         </div>
 
-        <p className="micro-label text-sidebar-foreground/50">
-          Sistem internal · Akses terbatas untuk pegawai berwenang
+        <p className="relative text-sm text-sidebar-foreground/55">
+          Sistem internal untuk pegawai yang berwenang.
         </p>
       </div>
 
       {/* Panel kanan: formulir masuk */}
-      <div className="flex items-center justify-center bg-background p-6">
-        <div className="w-full max-w-sm space-y-4">
-          <div className="space-y-2 lg:hidden">
-            <div className="flex items-center gap-2.5">
-              <BrandMark />
-              <span className="text-sm font-semibold tracking-tight">ArsipDigital-PUPR</span>
+      <div className="flex items-center justify-center bg-background px-6 py-12">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <BrandMark />
+            <div>
+              <p className="text-sm font-bold tracking-tight">ArsipDigital-PUPR</p>
+              <p className="text-xs text-muted-foreground">Dinas PUPR Provinsi Riau</p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Sistem Informasi Pengarsipan Dokumen · Dinas PUPR Provinsi Riau.
-            </p>
           </div>
 
           <LoginForm />
 
-          <p className="text-center text-xs text-muted-foreground">
-            Hubungi Administrator sistem jika Anda tidak dapat mengakses akun.
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Tidak bisa masuk? Hubungi Administrator sistem.
           </p>
         </div>
       </div>

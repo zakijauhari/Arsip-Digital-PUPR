@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 export default function NotFoundPage() {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-3 bg-background p-6 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border">
+      <span className="flex size-16 items-center justify-center rounded-3xl bg-primary/8 text-primary">
         <FileQuestion className="size-7" aria-hidden="true" />
       </span>
-      <p className="micro-label mt-2">Error 404</p>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Halaman tidak <span className="text-primary">ditemukan</span>
+      <p className="mt-2 font-mono text-sm font-semibold tabular-nums text-muted-foreground">404</p>
+      <h1 className="text-3xl font-bold tracking-tight">
+        Halaman tidak ditemukan
       </h1>
       <p className="max-w-md text-sm text-muted-foreground">
         Halaman yang Anda cari tidak tersedia atau sudah dipindahkan.

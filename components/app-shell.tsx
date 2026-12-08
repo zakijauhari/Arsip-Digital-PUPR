@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { BrandMark } from "@/components/brand-mark";
-import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/features/auth/actions";
 import type { NavIcon, NavItem } from "@/lib/navigation";
 
@@ -58,10 +57,7 @@ function NavLinks({
   onNavigate?: () => void;
 }) {
   return (
-    <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4">
-      {!collapsed ? (
-        <p className="micro-label px-2 pb-2 text-sidebar-foreground/55">Menu</p>
-      ) : null}
+    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2">
       {nav.map((item) => {
         const Icon = NAV_ICONS[item.icon];
         const active = activeItemFor(pathname, nav)?.href === item.href;
@@ -73,21 +69,20 @@ function NavLinks({
             aria-current={active ? "page" : undefined}
             title={collapsed ? item.label : undefined}
             className={cn(
-              "group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
-              collapsed && "justify-center px-2",
+              "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
+              collapsed && "justify-center px-0",
               active
-                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                ? "bg-sidebar-accent font-semibold text-white"
+                : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-white",
             )}
           >
-            <span
-              aria-hidden="true"
+            <Icon
               className={cn(
-                "absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-sidebar-primary transition-opacity",
-                active ? "opacity-100" : "opacity-0",
+                "size-[1.125rem] shrink-0 transition-colors",
+                active ? "text-sidebar-primary" : "text-sidebar-foreground/60 group-hover:text-white",
               )}
+              aria-hidden="true"
             />
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
             {!collapsed && <span className="truncate">{item.label}</span>}
           </Link>
         );
@@ -98,19 +93,12 @@ function NavLinks({
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4",
-        collapsed && "justify-center px-2",
-      )}
-    >
+    <div className={cn("flex items-center gap-3 px-5 pt-5 pb-4", collapsed && "justify-center px-0")}>
       <BrandMark />
       {!collapsed && (
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">
-            ArsipDigital-PUPR
-          </p>
-          <p className="micro-label truncate text-sidebar-foreground/55">Arsip Dokumen</p>
+          <p className="truncate text-sm font-bold tracking-tight text-white">ArsipDigital-PUPR</p>
+          <p className="truncate text-xs text-sidebar-foreground/60">Arsip Dokumen</p>
         </div>
       )}
     </div>
@@ -119,19 +107,18 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 
 function LogoutButton({ collapsed }: { collapsed: boolean }) {
   return (
-    <form action={logoutAction} className="border-t border-sidebar-border p-3">
-      <Button
+    <form action={logoutAction} className="px-3 pb-1">
+      <button
         type="submit"
-        variant="ghost"
-        className={cn(
-          "w-full justify-start gap-3 text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
-          collapsed && "justify-center px-2",
-        )}
         title={collapsed ? "Keluar" : undefined}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-sidebar-foreground/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
+          collapsed && "justify-center px-0",
+        )}
       >
-        <LogOut className="size-4" aria-hidden="true" />
+        <LogOut className="size-[1.125rem] shrink-0" aria-hidden="true" />
         {!collapsed && <span>Keluar</span>}
-      </Button>
+      </button>
     </form>
   );
 }
@@ -154,31 +141,36 @@ export function AppShell({
 
   return (
     <div className="flex min-h-svh w-full bg-background">
-      {/* Sidebar desktop */}
+      {/* Sidebar desktop: panel navy melayang dengan sudut membulat. */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-svh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex",
-          collapsed ? "w-16" : "w-64",
+          "sticky top-3 m-3 mr-0 hidden h-[calc(100svh-1.5rem)] shrink-0 flex-col overflow-hidden rounded-3xl bg-sidebar text-sidebar-foreground shadow-xl shadow-sidebar/25 transition-[width] duration-200 motion-reduce:transition-none md:flex",
+          collapsed ? "w-[4.5rem]" : "w-64",
         )}
       >
         <Brand collapsed={collapsed} />
         <NavLinks nav={nav} pathname={pathname} collapsed={collapsed} />
-        <LogoutButton collapsed={collapsed} />
-        <button
-          type="button"
-          onClick={() => setCollapsed((value) => !value)}
-          className="flex items-center justify-center gap-2 border-t border-sidebar-border py-2.5 text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
-          aria-label={collapsed ? "Perluas menu" : "Ciutkan menu"}
-        >
-          {collapsed ? (
-            <ChevronsRight className="size-4" aria-hidden="true" />
-          ) : (
-            <>
-              <ChevronsLeft className="size-4" aria-hidden="true" />
-              <span className="micro-label text-current">Ciutkan</span>
-            </>
-          )}
-        </button>
+        <div className="mt-2 border-t border-sidebar-border pt-2">
+          <LogoutButton collapsed={collapsed} />
+          <button
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            className={cn(
+              "mx-3 mb-3 flex w-[calc(100%-1.5rem)] items-center gap-3 rounded-xl px-3 py-2 text-xs text-sidebar-foreground/55 transition-colors hover:bg-white/10 hover:text-white",
+              collapsed && "justify-center px-0",
+            )}
+            aria-label={collapsed ? "Perluas menu" : "Ciutkan menu"}
+          >
+            {collapsed ? (
+              <ChevronsRight className="size-4" aria-hidden="true" />
+            ) : (
+              <>
+                <ChevronsLeft className="size-4" aria-hidden="true" />
+                <span>Ciutkan menu</span>
+              </>
+            )}
+          </button>
+        </div>
       </aside>
 
       {/* Drawer mobile */}
@@ -190,13 +182,13 @@ export function AppShell({
             className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl">
+          <div className="absolute inset-y-2 left-2 flex w-72 max-w-[85%] flex-col overflow-hidden rounded-3xl bg-sidebar text-sidebar-foreground shadow-2xl">
             <div className="flex items-center justify-between">
               <Brand collapsed={false} />
               <button
                 type="button"
                 aria-label="Tutup menu"
-                className="mr-2 rounded-md p-2 text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                className="mr-3 rounded-xl p-2 text-sidebar-foreground/70 hover:bg-white/10 hover:text-white"
                 onClick={() => setMobileOpen(false)}
               >
                 <X className="size-4" aria-hidden="true" />
@@ -208,40 +200,39 @@ export function AppShell({
               collapsed={false}
               onNavigate={() => setMobileOpen(false)}
             />
-            <LogoutButton collapsed={false} />
+            <div className="border-t border-sidebar-border py-2">
+              <LogoutButton collapsed={false} />
+            </div>
           </div>
         </div>
       )}
 
       {/* Konten */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 sm:px-6">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 bg-background/80 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="rounded-md p-2 text-foreground transition-colors hover:bg-muted md:hidden"
+            className="rounded-xl p-2 text-foreground transition-colors hover:bg-muted md:hidden"
             aria-label="Buka menu"
           >
             <Menu className="size-5" aria-hidden="true" />
           </button>
-          <div className="min-w-0">
-            <p className="micro-label hidden leading-none sm:block">{user.roleLabel}</p>
-            <h1 className="truncate text-sm font-semibold tracking-tight">{pageTitle}</h1>
-          </div>
-          <div className="ml-auto flex items-center gap-3">
+          <h1 className="min-w-0 truncate text-base font-bold tracking-tight">{pageTitle}</h1>
+          <div className="ml-auto flex items-center gap-2.5 rounded-full bg-card py-1 pr-1 pl-1 shadow-sm ring-1 ring-border sm:pl-4">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium leading-tight">{user.name}</p>
-              <p className="micro-label leading-tight">@{user.username}</p>
+              <p className="text-[0.8125rem] leading-tight font-semibold">{user.name}</p>
+              <p className="text-xs leading-tight text-muted-foreground">{user.roleLabel}</p>
             </div>
             <span
               aria-hidden="true"
-              className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary ring-1 ring-primary/20"
+              className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
             >
               {user.name.charAt(0).toUpperCase()}
             </span>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-2 pb-10 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

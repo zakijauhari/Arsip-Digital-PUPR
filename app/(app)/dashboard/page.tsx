@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, FolderOpen, Inbox, Plus, Users } from "lucide-react";
+import { cn } from "cn";
 import { requirePermission } from "@/lib/dal";
 import { PERMISSIONS, ROLES, can } from "@/lib/roles";
 import { formatDateID, formatDateTimeID } from "@/lib/format";
@@ -11,21 +12,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-function StatCard({
+function HeroStat({
   label,
   value,
   hint,
@@ -37,67 +29,54 @@ function StatCard({
   icon: typeof FileText;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="micro-label">{label}</p>
-        <Icon className="size-4 text-muted-foreground/70" aria-hidden="true" />
+    <div className="min-w-0 lg:border-l lg:border-white/12 lg:pl-6 lg:first:border-l-0 lg:first:pl-0">
+      <div className="flex items-center gap-2 text-sm text-sidebar-foreground/75">
+        <Icon className="size-4 text-sidebar-primary" aria-hidden="true" />
+        <span className="truncate">{label}</span>
       </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      <p className="mt-2 text-4xl font-bold tracking-tight text-white tabular-nums">{value}</p>
+      {hint ? <p className="mt-1 text-xs text-sidebar-foreground/60">{hint}</p> : null}
     </div>
   );
 }
 
-/** Grafik area sederhana untuk tren bulanan (SVG, tanpa dependensi). */
+/** Grafik batang bulanan (HTML/CSS, tanpa dependensi). Bulan terakhir disorot. */
 function TrendChart({ data }: { data: { label: string; count: number }[] }) {
   const max = Math.max(1, ...data.map((item) => item.count));
-  const width = 320;
-  const height = 120;
-  const pad = 10;
-  const n = data.length;
-  const xAt = (index: number) =>
-    n <= 1 ? width / 2 : pad + (index * (width - pad * 2)) / (n - 1);
-  const yAt = (value: number) => pad + (1 - value / max) * (height - pad * 2);
-  const line = data
-    .map((item, index) => `${index === 0 ? "M" : "L"}${xAt(index).toFixed(1)},${yAt(item.count).toFixed(1)}`)
-    .join(" ");
-  const area = `${line} L${xAt(n - 1).toFixed(1)},${height} L${xAt(0).toFixed(1)},${height} Z`;
-
   return (
-    <div>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="h-32 w-full"
-        role="img"
-        aria-label={`Tren dokumen: ${data.map((item) => `${item.label} ${item.count}`).join(", ")}`}
-      >
-        <defs>
-          <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: "var(--chart-1)", stopOpacity: 0.3 }} />
-            <stop offset="100%" style={{ stopColor: "var(--chart-1)", stopOpacity: 0 }} />
-          </linearGradient>
-        </defs>
-        <path d={area} fill="url(#trend-fill)" />
-        <path
-          d={line}
-          fill="none"
-          className="stroke-chart-1"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <ul className="mt-3 flex justify-between gap-1">
-        {data.map((item) => (
-          <li key={item.label} className="flex flex-1 flex-col items-center gap-1">
-            <span className="text-sm font-medium tabular-nums">{item.count}</span>
-            <span className="micro-label">{item.label}</span>
+    <ul
+      className="flex h-52 items-stretch gap-3"
+      aria-label={`Tren dokumen: ${data.map((item) => `${item.label} ${item.count}`).join(", ")}`}
+    >
+      {data.map((item, index) => {
+        const isCurrent = index === data.length - 1;
+        return (
+          <li key={item.label} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+            <div className="flex w-full flex-1 items-end justify-center">
+              <div
+                className={cn(
+                  "bar-grow w-full max-w-14 rounded-t-xl rounded-b-md",
+                  isCurrent ? "bg-primary" : "bg-primary/20",
+                )}
+                style={{
+                  height: item.count === 0 ? "4px" : `${(item.count / max) * 100}%`,
+                  animationDelay: `${index * 60}ms`,
+                }}
+              />
+            </div>
+            <span
+              className={cn(
+                "text-sm font-semibold tabular-nums",
+                isCurrent ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {item.count}
+            </span>
+            <span className="text-xs text-muted-foreground">{item.label}</span>
           </li>
-        ))}
-      </ul>
-    </div>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -110,74 +89,88 @@ export default async function DashboardPage() {
   const recentActivities = showActivity ? await listRecentActivities(5) : [];
 
   const categoryMax = Math.max(1, ...summary.categoryDistribution.map((item) => item.count));
+  const firstName = user.name.trim().split(/\s+/)[0] || user.name;
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        eyebrow="Dashboard"
-        title="Ringkasan"
-        accent="Kearsipan"
-        description={`Selamat datang, ${user.name}. Statistik dihitung langsung dari basis data.`}
-        actions={
-          can(user.role, PERMISSIONS.DOCUMENT_CREATE) ? (
-            <Link href="/dokumen/baru" className={buttonVariants()}>
+    <div className="space-y-6">
+      {/* Sapaan + angka kunci dalam satu panel kertas gambar teknik. */}
+      <section className="blueprint overflow-hidden rounded-3xl bg-sidebar p-6 text-sidebar-foreground shadow-xl shadow-sidebar/20 sm:p-8">
+        <div className="relative flex flex-wrap items-end justify-between gap-6">
+          <div className="min-w-0">
+            <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Halo, {firstName}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-sidebar-foreground/75">
+              Ini kondisi arsip dinas saat ini. Angka dihitung langsung dari basis data.
+            </p>
+          </div>
+          {can(user.role, PERMISSIONS.DOCUMENT_CREATE) ? (
+            <Link
+              href="/dokumen/baru"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "bg-sidebar-primary text-sidebar-primary-foreground shadow-none hover:bg-sidebar-primary/90",
+              )}
+            >
               <Plus className="size-4" aria-hidden="true" />
-              Tambah Dokumen
+              Tambah dokumen
             </Link>
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Dokumen Aktif" value={summary.totalActive} icon={FileText} hint="Siap ditelusuri" />
-        <StatCard label="Diarsipkan" value={summary.totalArchived} icon={Inbox} hint="Disimpan, tidak aktif" />
-        <StatCard label="Kategori Aktif" value={summary.activeCategories} icon={FolderOpen} />
-        <StatCard label="Pengguna Aktif" value={summary.activeUsers} icon={Users} />
-      </div>
+        <div className="relative mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/12 pt-6 lg:grid-cols-4">
+          <HeroStat label="Dokumen aktif" value={summary.totalActive} icon={FileText} hint="Siap ditelusuri" />
+          <HeroStat label="Diarsipkan" value={summary.totalArchived} icon={Inbox} hint="Disimpan, tidak aktif" />
+          <HeroStat label="Kategori aktif" value={summary.activeCategories} icon={FolderOpen} />
+          <HeroStat label="Pengguna aktif" value={summary.activeUsers} icon={Users} />
+        </div>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle>Tren 6 Bulan Terakhir</CardTitle>
-              <span className="flex items-baseline gap-1.5">
-                <span className="text-lg font-semibold tabular-nums text-primary">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardTitle>Dokumen masuk per bulan</CardTitle>
+                <CardDescription className="mt-1">Enam bulan terakhir.</CardDescription>
+              </div>
+              <div className="rounded-xl bg-primary/8 px-3 py-1.5 text-right">
+                <p className="text-lg leading-none font-bold tabular-nums text-primary">
                   {summary.addedThisMonth}
-                </span>
-                <span className="micro-label">bulan ini</span>
-              </span>
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">bulan ini</p>
+              </div>
             </div>
-            <CardDescription>Jumlah dokumen yang ditambahkan per bulan.</CardDescription>
           </CardHeader>
           <CardContent>
             <TrendChart data={summary.monthlyTrend} />
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Sebaran per Kategori</CardTitle>
-            <CardDescription>Dokumen aktif per kategori teratas.</CardDescription>
+            <CardTitle>Kategori terbanyak</CardTitle>
+            <CardDescription>Dokumen aktif per kategori.</CardDescription>
           </CardHeader>
           <CardContent>
             {summary.categoryDistribution.length === 0 ? (
               <p className="text-sm text-muted-foreground">Belum ada dokumen aktif.</p>
             ) : (
               <ul className="space-y-4">
-                {summary.categoryDistribution.map((item) => (
-                  <li key={item.name} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
-                    <span
-                      className="truncate text-sm leading-none"
-                      title={item.name}
-                    >
+                {summary.categoryDistribution.map((item, index) => (
+                  <li key={item.name} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+                    <span className="truncate text-sm leading-none font-medium" title={item.name}>
                       {item.name}
                     </span>
-                    <span className="text-sm leading-none tabular-nums text-muted-foreground">
+                    <span className="text-sm leading-none font-semibold tabular-nums">
                       {item.count}
                     </span>
-                    <div className="col-span-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="col-span-2 h-2 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-chart-2"
+                        className={cn(
+                          "h-full rounded-full",
+                          index === 0 ? "bg-primary" : "bg-primary/35",
+                        )}
                         style={{ width: `${(item.count / categoryMax) * 100}%` }}
                       />
                     </div>
@@ -189,93 +182,98 @@ export default async function DashboardPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dokumen Terbaru</CardTitle>
-          <CardDescription>Lima dokumen yang terakhir ditambahkan.</CardDescription>
-        </CardHeader>
-        <CardContent className="px-0">
-          {summary.recentDocuments.length === 0 ? (
-            <div className="px-4">
-              <EmptyState
-                title="Belum ada dokumen"
-                description="Tambahkan dokumen untuk mulai mengisi arsip."
-              />
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Judul</TableHead>
-                  <TableHead>Kategori</TableHead>
-                  <TableHead>Nomor</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Tanggal</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.recentDocuments.map((document) => (
-                  <TableRow key={document.id}>
-                    <TableCell className="max-w-64">
-                      <Link
-                        href={`/dokumen/${document.id}`}
-                        className="line-clamp-2 font-medium hover:underline"
-                      >
-                        {document.title}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{document.categoryName}</TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {document.documentNumber ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={document.status} />
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {formatDateID(document.documentDate ?? document.createdAt)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {showActivity ? (
-        <Card>
+      <div className={cn("grid gap-6", showActivity && "lg:grid-cols-5")}>
+        <Card className={cn(showActivity && "lg:col-span-3")}>
           <CardHeader>
-            <CardTitle>Aktivitas Terbaru</CardTitle>
-            <CardDescription>Lima aktivitas terakhir pada sistem.</CardDescription>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardTitle>Dokumen terbaru</CardTitle>
+                <CardDescription className="mt-1">Lima dokumen yang terakhir ditambahkan.</CardDescription>
+              </div>
+              <Link
+                href="/dokumen"
+                className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Lihat semua
+              </Link>
+            </div>
           </CardHeader>
-          <CardContent>
-            {recentActivities.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Belum ada aktivitas tercatat.</p>
+          <CardContent className="px-0">
+            {summary.recentDocuments.length === 0 ? (
+              <div className="px-5">
+                <EmptyState
+                  title="Belum ada dokumen"
+                  description="Tambahkan dokumen untuk mulai mengisi arsip."
+                />
+              </div>
             ) : (
-              <ul className="space-y-3">
-                {recentActivities.map((activity) => (
-                  <li key={activity.id} className="flex items-start justify-between gap-3 border-b pb-2 last:border-0">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{actionLabel(activity.action)}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {activity.description ?? "—"}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-xs text-muted-foreground">
-                        {activity.userName ?? "Sistem"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatDateTimeID(activity.createdAt)}
-                      </p>
-                    </div>
+              <ul className="divide-y divide-border/60">
+                {summary.recentDocuments.map((document) => (
+                  <li key={document.id}>
+                    <Link
+                      href={`/dokumen/${document.id}`}
+                      className="group flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none"
+                    >
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                        <FileText className="size-[1.125rem]" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold group-hover:text-primary">
+                          {document.title}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                          <span>{document.categoryName}</span>
+                          {document.documentNumber ? (
+                            <span className="font-mono">{document.documentNumber}</span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className="hidden shrink-0 flex-col items-end gap-1.5 sm:flex">
+                        <StatusBadge status={document.status} />
+                        <span className="text-xs text-muted-foreground">
+                          {formatDateID(document.documentDate ?? document.createdAt)}
+                        </span>
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
           </CardContent>
         </Card>
-      ) : null}
+
+        {showActivity ? (
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Aktivitas terbaru</CardTitle>
+              <CardDescription>Lima aktivitas terakhir pada sistem.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {recentActivities.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Belum ada aktivitas tercatat.</p>
+              ) : (
+                <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+                  {recentActivities.map((activity) => (
+                    <li key={activity.id} className="relative pl-6">
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1.5 left-0 size-[11px] rounded-full bg-card ring-2 ring-primary/50"
+                      />
+                      <p className="text-sm font-semibold">{actionLabel(activity.action)}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                        {activity.description ?? "—"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground/80">
+                        {activity.userName ?? "Sistem"}, {formatDateTimeID(activity.createdAt)}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
+      </div>
     </div>
   );
 }

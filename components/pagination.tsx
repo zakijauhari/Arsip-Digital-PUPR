@@ -36,8 +36,8 @@ export function Pagination({
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
       <p className="text-sm text-muted-foreground">
-        Halaman <span className="font-mono font-medium text-foreground">{page}</span> dari{" "}
-        <span className="font-mono font-medium text-foreground">{pageCount}</span>
+        Halaman <span className="font-semibold tabular-nums text-foreground">{page}</span> dari{" "}
+        <span className="font-semibold tabular-nums text-foreground">{pageCount}</span>
       </p>
       <div className="flex items-center gap-2">
         {prevDisabled ? (

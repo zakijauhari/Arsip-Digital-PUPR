@@ -24,7 +24,7 @@ export function ArchiveForm({
   return (
     <form
       action={formAction}
-      className="space-y-3 rounded-lg border p-4"
+      className="space-y-3 rounded-2xl border bg-card p-4"
       onSubmit={(event) => {
         if (!window.confirm(`Arsipkan dokumen "${documentTitle}"?`)) {
           event.preventDefault();

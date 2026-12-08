@@ -13,9 +13,9 @@ export function FeatureNotReady({
   description: string;
 }) {
   return (
-    <div className="rounded-xl border border-dashed p-8">
+    <div className="rounded-2xl border border-dashed bg-card/60 p-8">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
           <Construction className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -27,4 +27,4 @@ export function FeatureNotReady({
       </div>
     </div>
   );
-}
+}

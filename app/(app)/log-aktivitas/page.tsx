@@ -159,7 +159,7 @@ export default async function ActivityLogsPage({
             description={hasFilter ? "Tidak ada aktivitas yang cocok dengan filter." : undefined}
           />
         ) : (
-          <div className="rounded-xl border bg-card">
+          <div className="surface overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>

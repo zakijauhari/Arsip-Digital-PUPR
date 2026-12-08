@@ -14,13 +14,13 @@ import { cn } from "cn";
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
-      className={cn("inline-flex size-9 shrink-0 overflow-hidden rounded-lg", className)}
+      className={cn("inline-flex size-10 shrink-0 overflow-hidden rounded-xl", className)}
     >
       <Image
         src={logoPupr}
         alt=""
         loading="eager"
-        sizes="36px"
+        sizes="40px"
         className="size-full object-contain"
       />
     </span>
