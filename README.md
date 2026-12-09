@@ -1,174 +1,252 @@
-# ArsipDigital-PUPR
+﻿# ArsipDigital-PUPR
 
-**Sistem Informasi Pengarsipan Dokumen Dinas Pekerjaan Umum dan Penataan Ruang (PUPR) Provinsi Riau.**
+Sistem informasi pengarsipan dokumen internal Dinas Pekerjaan Umum dan Penataan Ruang (PUPR) Provinsi Riau.
 
-Arsip dokumen dikelola secara digital dengan kontrol akses berbasis peran (RBAC)
-yang diperiksa di sisi server — bukan sekadar menyembunyikan tombol di antarmuka.
+Aplikasi ini mengelola arsip dokumen secara digital dengan kontrol akses berbasis peran (RBAC) yang diperiksa di sisi server (bukan sekadar menyembunyikan tombol di UI), pembatasan visibilitas per divisi, versioning dokumen, dan alur review pimpinan.
 
-> Status pengembangan: **Tahap 1–6 selesai**. Fitur inti (kategori, dokumen,
-> pengguna, laporan, log aktivitas, dashboard) berfungsi dan telah diuji,
-> termasuk ekspor **XLSX**, status memuat (*skeleton*), dan data awal yang kaya.
-> Data awal bersifat **sintetis** untuk keperluan pengembangan/demonstrasi.
-
----
+> Status: fitur inti berjalan (kategori, divisi, dokumen, versioning, review, pengguna, laporan, log aktivitas, dashboard). Data seed bersifat **sintetis** untuk pengembangan/demonstrasi.
 
 ## Teknologi
 
-| Lapisan      | Pilihan                                                                 |
-| ------------ | ----------------------------------------------------------------------- |
-| Framework    | Next.js 16 (App Router) + React 19, TypeScript strict                     |
-| Styling      | Tailwind CSS v4 + shadcn/ui (Base UI) + tema "navy + emas"                |
-| Database     | SQLite + Prisma ORM 7 (driver adapter `better-sqlite3`) untuk pengembangan |
-| Penyimpanan  | Berkas privat di `storage/private/` (di luar `public/`), nama acak UUID    |
-| Autentikasi  | `iron-session` (cookie terenkripsi HMAC) + Argon2id (`@node-rs/argon2`)   |
-| Validasi     | Zod v4                                                                    |
-| Pengujian    | Vitest (unit + integrasi layanan)                                         |
-| Lint/type    | ESLint (eslint-config-next) + `tsc --noEmit`                              |
+| Lapisan | Pilihan |
+| --- | --- |
+| Framework | Next.js 16 (App Router) + React 19, TypeScript strict |
+| Styling | Tailwind CSS v4 + shadcn/ui (Base UI) + tema "navy + emas" |
+| Database | SQLite + Prisma ORM 7 (adapter `better-sqlite3`) |
+| Penyimpanan | Berkas privat di `storage/private/` (di luar `public/`), nama acak UUID |
+| Autentikasi | `iron-session` (cookie terenkripsi HMAC) + Argon2id (`@node-rs/argon2`) |
+| Validasi | Zod v4 |
+| Pengujian | Vitest (unit + integrasi layanan) |
+| Lint/type | ESLint (`eslint-config-next`) + `tsc --noEmit` |
 
-Keputusan teknis dan asumsi MVP didokumentasikan di [docs/decisions.md](docs/decisions.md).
-Prosedur pencadangan/pemulihan ada di [docs/backup-restore.md](docs/backup-restore.md).
+Dokumen pendukung:
+- [docs/decisions.md](docs/decisions.md) - keputusan teknis/asumsi
+- [docs/backup-restore.md](docs/backup-restore.md) - prosedur backup/restore
 
 ## Menjalankan
 
-Prasyarat: Node.js 20 atau lebih baru, npm.
+Prasyarat: Node.js 20+ (disarankan Node 22) dan npm.
 
 ```bash
 # 1. Pasang dependensi
 npm install
 
-# 2. Siapkan lingkungan
-copy .env.example .env   # lalu sesuaikan isinya (kunci sesi, kredensial seed)
+# 2. Siapkan environment
+copy .env.example .env
+# lalu sesuaikan SESSION_SECRET dan kredensial seed
 
-# 3. Siapkan database (SQLite) + generate Prisma Client
-npm run db:migrate       # membuat/menerapkan migrasi
-npm run db:seed          # data awal + berkas PDF contoh (data sintetis, idempoten)
+# 3. Siapkan database + Prisma Client + data awal
+npm run db:migrate
+npm run db:seed
 
-# Opsional: pastikan berkas contoh benar-benar ada
+# Opsional: verifikasi data/berkas seed
 npm run verify:seed
 
-# 4. Jalankan pengembangan
-npm run dev              # buka http://localhost:3000
-```
+# 4. Jalankan mode pengembangan
+npm run dev
+# buka http://localhost:3000
+`
 
-### Akun awal (lingkungan pengembangan)
+Catatan Windows/PowerShell: gunakan ; untuk merantai command, bukan &&.
 
-Kredensial diambil dari `.env` (lihat `SEED_*`). Login pertama:
+## Akun awal (development)
 
-- **Administrator** — `admin` / nilai `SEED_ADMIN_PASSWORD`
-- **Petugas Arsip** — `petugas` dan `petugas2` / nilai `SEED_STAFF_PASSWORD`
-- **Pimpinan / Viewer** — `pimpinan` / nilai `SEED_VIEWER_PASSWORD`
+Kredensial diambil dari .env (lihat SEED_*):
 
-Daftar akun tidak lagi ditampilkan di halaman login (lihat catatan penyimpangan
-PRD §13 di [docs/decisions.md](docs/decisions.md)); kredensial hanya ada di `.env`.
+- **Administrator** - dmin / SEED_ADMIN_PASSWORD
+- **Petugas Arsip** - petugas / SEED_STAFF_PASSWORD
+- **Petugas Arsip** - petugas2 / SEED_STAFF_PASSWORD
+- **Pimpinan (Viewer)** - pimpinan / SEED_VIEWER_PASSWORD
+
+Kredensial tidak ditampilkan di halaman login; simpan/atur melalui .env.
 
 ## Peran & izin
 
-| Kemampuan                              | Administrator | Petugas Arsip | Pimpinan/Viewer |
-| -------------------------------------- | :-----------: | :-----------: | :-------------: |
-| Dashboard                              |       ✓       |       ✓       |        ✓        |
-| Lihat & unduh/pratinjau dokumen        |       ✓       |       ✓       |        ✓        |
-| Lihat laporan                          |       ✓       |       ✓       |        ✓        |
-| Tambah/ubah/ganti berkas/arsip dokumen |       ✓       |       ✓       |        –        |
-| Kelola kategori                        |       ✓       |       –       |        –        |
-| Kelola pengguna                        |       ✓       |       –       |        –        |
-| Lihat log aktivitas                    |       ✓       |       –       |        –        |
+| Kemampuan | Administrator | Petugas Arsip | Pimpinan/Viewer |
+| --- | :---: | :---: | :---: |
+| Dashboard | Ya | Ya | Ya |
+| Lihat & unduh/pratinjau dokumen (sesuai visibilitas) | Ya | Ya | Ya |
+| Tambah dokumen | Ya | Ya | Tidak |
+| Ubah metadata / ganti berkas (dokumen divisi sendiri) | Ya | Ya | Tidak |
+| Arsipkan / pulihkan dokumen (sesuai aturan) | Ya | Ya (divisi sendiri) | Tidak |
+| Ajukan dokumen ke review | Ya | Ya (divisi sendiri) | Tidak |
+| Komentar thread review | Ya | Ya (divisi sendiri/terlihat) | Ya |
+| Keputusan review (setujui/revisi/tolak) | Tidak | Tidak | Ya |
+| Kelola kategori | Ya | Tidak | Tidak |
+| Kelola divisi | Ya | Tidak | Tidak |
+| Kelola pengguna | Ya | Tidak | Tidak |
+| Lihat log aktivitas | Ya | Tidak | Tidak |
+| Lihat laporan / ekspor | Ya | Ya | Ya |
 
-Matriks izin ada di `lib/roles.ts`; pemeriksaan sebenarnya dilakukan di server
-(`requirePermission`, pemeriksaan di setiap Server Action dan route handler).
+Sumber kebenaran izin: lib/roles.ts. Enforcement nyata ada di server (equireUser/equirePermission, Server Action, route handler API, dan query service).
 
 ## Fitur utama
 
-- **Kategori** — tambah/ubah, aktif/nonaktif (tidak dihapus permanen), hitung dokumen.
-- **Dokumen** — tambah dengan unggah berkas, daftar + pencarian/filter/urut/pagination,
-  detail, pratinjau aman, unduh, ubah metadata, ganti berkas, arsipkan/pulihkan.
-- **Pengguna** (Administrator) — tambah/ubah, aktif/nonaktif, reset kata sandi.
-  Dilindungi agar tidak menghabiskan administrator aktif terakhir.
-- **Laporan** — rekap per kategori/unit/status/tahun + ekspor **CSV** dan
-  **XLSX** (aman dari formula injection). Batas baris laporan 5.000 dengan
-  penanda `truncated`.
-- **Log aktivitas** — mencatat masuk/keluar, perubahan data, unduhan, ekspor, dll.
-- **Profil** — ubah nama/email dan ubah kata sandi sendiri.
-- **Dashboard** — seluruh angka berasal dari query database (tanpa nilai hardcoded).
+### 1. Divisi (master data)
+- Admin dapat menambah/mengubah divisi dan status aktif/nonaktif.
+- Divisi dipakai sebagai kepemilikan dokumen dan afiliasi petugas.
+- Akun petugas wajib memiliki divisi (divisionId); admin/pimpinan boleh tanpa divisi.
+- Memindahkan petugas ke divisi lain tidak memindahkan dokumen lama (dokumen tetap menyimpan divisionId saat diunggah).
+
+### 2. Dokumen
+- Unggah dokumen dengan metadata: nomor, judul, kategori, tipe, tanggal dokumen/diterima, divisi, pengirim/penerima, deskripsi, tag, catatan, visibilitas.
+- Format berkas: PDF, DOCX, XLSX, JPG, JPEG, PNG (maks 10 MB). Validasi tipe menggunakan magic bytes.
+- Berkas disimpan privat (storage/private/) dengan nama acak; akses hanya lewat endpoint berizin.
+- Daftar dokumen mendukung pencarian, filter, urut, dan pagination.
+- Detail dokumen menampilkan metadata, status, riwayat versi, dan thread review.
+- Aksi: pratinjau/unduh, ubah metadata, ganti berkas, arsipkan/pulihkan.
+
+### 3. Visibilitas dokumen
+- ccessLevel = public ("Publik (semua divisi)"): terlihat oleh pengguna yang login sesuai peran.
+- ccessLevel = division ("Divisi"): terlihat oleh admin/pimpinan dan petugas divisi pemilik (serta pengunggahnya).
+- Admin/pimpinan dapat melihat semua dokumen; petugas dibatasi oleh visibilitas/divisi.
+
+### 4. Versioning dokumen
+- Versi 1 dibuat saat dokumen diunggah.
+- Setiap perubahan metadata atau ganti berkas membuat snapshot DocumentVersion baru (metadata + referensi berkas).
+- Berkas lama tetap disimpan (tidak ditimpa), sehingga riwayat versi bisa ditelusuri.
+- Aksi review/arsip tidak membuat versi baru.
+- Halaman detail menampilkan riwayat versi.
+
+### 5. Workflow review pimpinan
+Status review (eviewStatus) terpisah dari status arsip (status):
+
+- 
+one / draft : belum masuk antrian review / draf.
+- in_review : diajukan ke pimpinan, terkunci dari edit.
+- changes_requested : pimpinan meminta revisi (komentar wajib).
+- pproved : disetujui pimpinan.
+- ejected : ditolak pimpinan (komentar wajib).
+
+Aturan penting:
+- Petugas/admin (sesuai izin kelola) dapat mengajukan dokumen ke review.
+- Hanya pimpinan yang dapat memberi keputusan review (pproved, changes_requested, ejected).
+- Dokumen in_review tidak bisa diedit/diganti berkas.
+- Setelah pproved/ejected, edit berikutnya mengembalikan status ke draft dan perlu diajukan review lagi (versi baru).
+- Arsip boleh dilakukan saat 
+one/draft/approved/rejected (bukan saat in_review).
+- Thread review/komentar tersimpan per dokumen (ReviewComment).
+
+### 6. Kategori
+- CRUD kategori oleh admin.
+- Kategori bisa dinonaktifkan (tidak dihapus permanen) dan menampilkan hitungan dokumen.
+
+### 7. Pengguna
+- Admin dapat tambah/ubah pengguna, atur peran, divisi, status aktif, dan reset kata sandi.
+- Proteksi server-side mencegah admin aktif terakhir dihapus/dinonaktifkan/didemote.
+- Profil sendiri: ubah nama/email dan ganti kata sandi.
+
+### 8. Laporan & ekspor
+- Rekap berdasarkan kategori/divisi/status/tahun (sesuai data dan akses).
+- Ekspor CSV dan XLSX.
+- Ekspor CSV aman dari formula injection.
+- Batas baris laporan 5.000 dengan penanda 	runcated.
+
+### 9. Log aktivitas & dashboard
+- Log aktivitas mencatat aksi penting: login/logout, CRUD data, unduh/pratinjau, submit/keputusan review, ekspor, dll.
+- Dashboard menampilkan statistik dari query database (bukan nilai hardcoded), termasuk statistik review/divisi.
+
+## Struktur schema (ringkas)
+
+Model utama Prisma (prisma/schema.prisma):
+
+- User: akun, role (dmin|archivist|viewer), divisionId, status aktif.
+- Division: master divisi.
+- Category: master kategori dokumen.
+- Document: metadata + status arsip (ctive|archived) + status review (eviewStatus) + visibilitas (ccessLevel) + file aktif.
+- DocumentVersion: snapshot versi dokumen (metadata + file + catatan perubahan + pembuat).
+- ReviewComment: thread komentar/aksi review per dokumen.
+- ActivityLog: jejak aktivitas.
+
+Relasi penting:
+- User.divisionId -> Division.id (opsional, wajib untuk petugas secara validasi bisnis).
+- Document.divisionId -> Division.id (divisi pemilik dokumen).
+- DocumentVersion.documentId -> Document.id.
+- ReviewComment.documentId -> Document.id.
+
+## Struktur folder
+
+`	ext
+app/                    Route & UI (App Router)
+  (app)/                Halaman terautentikasi
+    dashboard/
+    dokumen/
+    review/
+    kategori/
+    divisi/
+    laporan/
+    pengguna/
+    log-aktivitas/
+    profil/
+  api/                  Route handler (unduh/pratinjau/ekspor)
+  login/
+  error.tsx
+  not-found.tsx
+  forbidden/
+components/             Komponen UI (shadcn, shell, badge, form, table)
+features/               Server Actions per modul (auth/documents/categories/divisions/users/profile)
+server/                 Service/query bisnis (akses data + aturan domain)
+lib/                    Utilitas (roles, dal, session, storage, validation, export/xlsx, prisma)
+prisma/                 schema, migrations, seed
+scripts/                utilitas (verify/reset/seed helper)
+tests/                  Vitest unit + integrasi
+storage/private/        Berkas arsip privat (di-gitignore)
+docs/                   keputusan teknis & backup/restore
+`
 
 ## Skrip
 
-| Perintah              | Fungsi                                               |
-| --------------------- | ---------------------------------------------------- |
-| `npm run dev`         | Server pengembangan (Turbopack)                      |
-| `npm run build`       | Build produksi                                       |
-| `npm run start`       | Jalankan build produksi                              |
-| `npm run lint`        | ESLint                                               |
-| `npm run typecheck`   | TypeScript type check (`tsc --noEmit`)               |
-| `npm test`            | Unit + integrasi test (Vitest)                       |
-| `npm run db:generate` | Bangkitkan Prisma Client                             |
-| `npm run db:migrate`  | Prisma `migrate dev` (membuat/menerapkan migrasi)    |
-| `npm run db:deploy`   | Prisma `migrate deploy` (produksi/CI)                |
-| `npm run db:seed`     | Isi data awal + berkas contoh (idempoten)            |
-| `npm run db:reset`    | Hapus database & terapkan migrasi dari awal          |
-| `npm run db:studio`   | Antarmuka visual Prisma Studio                       |
-| `npm run verify:seed` | Periksa integritas data & berkas contoh              |
-
-## Struktur
-
-```
-app/                    Rute & UI (App Router)
-  (app)/                Halaman ber-otentikasi (dashboard, dokumen, dll.)
-  api/                  Route handler (unduh, pratinjau, ekspor CSV/XLSX)
-  login/                Halaman masuk + form (Server Action)
-  error.tsx             Penanganan error 500
-  not-found.tsx         Halaman 404
-  forbidden/            Halaman 403
-components/             Komponen UI (shadcn + shell + pagination/status/empty)
-features/               Modul bisnis & Server Actions
-  auth/  documents/  categories/  users/  profile/
-lib/                    Utilitas inti
-  generated/prisma/     Prisma Client (ter-generate, jangan diedit)
-  storage.ts            Penyimpanan privat + validasi berkas (magic bytes)
-  roles.ts              Peran & matriks izin
-  dal.ts                Data Access Layer + guard halaman
-  session.ts            Sesi (iron-session)
-  password.ts           Argon2id
-  validation/           Skema Zod
-  export.ts             Pembuat CSV aman
-  xlsx.ts               Pembuat XLSX tanpa dependensi (ZIP + XML)
-server/                 Layanan server (document/user/category/report/activity/auth)
-prisma/                 Skema, migrasi, seed
-scripts/                make-session-cookie.ts, verify-seed.ts
-tests/                  Unit + integrasi test (Vitest)
-proxy.ts                Pemeriksaan rute optimistis (dulu: middleware)
-docs/                   decisions.md, backup-restore.md
-storage/private/        Berkas arsip privat (di-gitignore)
-```
+| Perintah | Fungsi |
+| --- | --- |
+| 
+pm run dev | Server pengembangan |
+| 
+pm run build | Build produksi |
+| 
+pm run start | Jalankan build produksi |
+| 
+pm run lint | ESLint |
+| 
+pm run typecheck | TypeScript type check |
+| 
+pm test | Unit + integrasi test (Vitest) |
+| 
+pm run db:generate | Generate Prisma Client |
+| 
+pm run db:migrate | Prisma migrate dev |
+| 
+pm run db:deploy | Prisma migrate deploy |
+| 
+pm run db:seed | Isi data awal + berkas contoh (idempoten) |
+| 
+pm run db:clear-archive | Bersihkan arsip (sesuai script) |
+| 
+pm run db:reset | Reset DB dan terapkan migrasi dari awal |
+| 
+pm run db:studio | Prisma Studio |
+| 
+pm run verify:seed | Verifikasi integritas seed/berkas |
 
 ## Keamanan
 
-- Kata sandi di-hash Argon2id; tidak pernah disimpan/taatkan sebagai teks polos.
-- Sesi disimpan dalam cookie terenkripsi (`httpOnly`, `sameSite=lax`, 8 jam,
-  `secure` saat produksi). Sesi menyimpan penanda singkat hash kata sandi:
-  bila kata sandi diubah/direset, sesi lama otomatis tidak berlaku.
-- Otorisasi diperiksa di **server** untuk setiap halaman dan aksi:
-  - `requireUser()` / `requirePermission()` pada halaman (redirect ke `/login` / `/forbidden`).
-  - Validasi + cek izin pada setiap Server Action dan route handler `/api/*`.
-- Rate limit login (memori, 5 percobaan / 15 menit) — lihat keterbatasan di `docs/decisions.md`.
-- Berkas arsip disimpan di `storage/private/` (di luar `public/`) dengan nama acak
-  dan hanya dapat diakses lewat endpoint berizin (`/api/dokumen/[id]/unduh`,
-  `/api/dokumen/[id]/pratinjau`). Jenis berkas divalidasi dari *magic bytes*,
-  bukan `Content-Type` dari peramban.
-- Ekspor CSV dilindungi dari formula injection; tidak memuat path internal,
-  hash, atau data autentikasi.
-- Log aktivitas otomatis tanpa menyimpan kata sandi/token.
+- Password di-hash dengan Argon2id; tidak disimpan/ditampilkan sebagai plaintext.
+- Session cookie terenkripsi (httpOnly, sameSite=lax, secure di production), menyimpan marker hash password sehingga session lama invalid setelah password berubah.
+- Otorisasi dicek di server pada halaman, Server Action, dan route handler /api/*.
+- Login memiliki rate limit (in-memory).
+- Berkas arsip berada di luar public/ dan hanya diakses lewat endpoint berizin.
+- Tipe file divalidasi dari magic bytes, bukan hanya ekstensi/Content-Type browser.
+- CSV export dilindungi dari formula injection.
+- Log aktivitas tidak menyimpan password/token.
 
 ## Catatan penting
 
-- Struktur skema Prisma portabel SQLite → PostgreSQL; saat berpindah provider buat
-  migrasi baru terhadap database kosong, lalu jalankan `npm run db:deploy`.
-- Data awal (seed) bersifat **sintetis** (bukan arsip resmi instansi); berkas PDF
-  contoh dibuat otomatis oleh seed sehingga pratinjau/unduh dapat diuji.
-- Ekspor **XLSX** tersedia selain **CSV**. Berkas XLSX dibuat tanpa dependensi
-  eksternal (`lib/xlsx.ts`: arsip ZIP berisi part XML, deflate via `node:zlib`).
-- Penanda `DEMO`/`Contoh` **tidak ditampilkan** pada antarmuka. Ini keputusan
-  yang disetujui dan menyimpang dari PRD §13 — dicatat di `docs/decisions.md`.
-- Jangan commit `.env` — rahasia produksi tidak boleh ada di repositori.
-- Hentikan `npm run dev` sebelum menjalankan `npm run build` (keduanya menulis
-  ke folder `.next`; menjalankannya bersamaan dapat merusak tipe rute yang
-  di-generate). Jika sudah terjadi, hapus folder `.next` lalu build ulang.
+- Jalankan 
+pm run typecheck dan 
+pm run test setelah perubahan. Jalankan 
+pm run build saat memvalidasi rilis/route produksi.
+- Hentikan 
+pm run dev sebelum 
+pm run build (keduanya menulis ke .next). Jika build/dev bentrok, hapus .next lalu jalankan ulang.
+- Skema Prisma saat ini memakai SQLite; saat pindah ke PostgreSQL buat migrasi baru terhadap DB kosong lalu jalankan 
+pm run db:deploy.
+- Data seed adalah data sintetis, bukan arsip resmi instansi.
