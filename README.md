@@ -49,16 +49,17 @@ npm run dev
 
 Catatan Windows/PowerShell: gunakan ; untuk merantai command, bukan &&.
 
-## Akun awal (development)
+## Akun awal (development/testing)
 
-Kredensial diambil dari .env (lihat SEED_*):
+Seed saat ini mereset data testing dan membuat akun berikut (**password = username**):
 
-- **Administrator** - dmin / SEED_ADMIN_PASSWORD
-- **Petugas Arsip** - petugas / SEED_STAFF_PASSWORD
-- **Petugas Arsip** - petugas2 / SEED_STAFF_PASSWORD
-- **Pimpinan (Viewer)** - pimpinan / SEED_VIEWER_PASSWORD
+- **Administrator** - `admin` / `admin`
+- **Pimpinan (Viewer)** - `pimpinan` / `pimpinan`
+- **Petugas Arsip** - `petugas1` / `petugas1` (Divisi: Bidang Bina Marga)
+- **Petugas Arsip** - `petugas2` / `petugas2` (Divisi: Bidang Sumber Daya Air)
+- **Petugas Arsip** - `petugas3` / `petugas3` (Divisi: Bidang Cipta Karya)
 
-Kredensial tidak ditampilkan di halaman login; simpan/atur melalui .env.
+Seed juga membuat 5 divisi dan 4 dokumen dummy per petugas (total 12) untuk pengujian alur dokumen/review. Data ini bersifat sintetis dan aman dihapus/diganti.
 
 ## Peran & izin
 
@@ -91,15 +92,20 @@ Sumber kebenaran izin: lib/roles.ts. Enforcement nyata ada di server (equireUse
 ### 2. Dokumen
 - Unggah dokumen dengan metadata: nomor, judul, kategori, tipe, tanggal dokumen/diterima, divisi, pengirim/penerima, deskripsi, tag, catatan, visibilitas.
 - Format berkas: PDF, DOCX, XLSX, JPG, JPEG, PNG (maks 10 MB). Validasi tipe menggunakan magic bytes.
-- Berkas disimpan privat (storage/private/) dengan nama acak; akses hanya lewat endpoint berizin.
+- Berkas disimpan privat (`storage/private/`) dengan nama acak; akses hanya lewat endpoint berizin.
 - Daftar dokumen mendukung pencarian, filter, urut, dan pagination.
-- Detail dokumen menampilkan metadata, status, riwayat versi, dan thread review.
+- Menu **Dokumen** menampilkan semua dokumen yang boleh dilihat user; menu **Dokumen Saya** menampilkan dokumen yang diunggah oleh user login.
+- Filter kepemilikan: `Semua terlihat` / `Milik saya` / `Divisi saya`.
+- Detail dokumen menampilkan metadata, status, riwayat versi, thread review, dan label "Milik Anda" bila dokumen diunggah oleh user login.
 - Aksi: pratinjau/unduh, ubah metadata, ganti berkas, arsipkan/pulihkan.
 
-### 3. Visibilitas dokumen
-- ccessLevel = public ("Publik (semua divisi)"): terlihat oleh pengguna yang login sesuai peran.
-- ccessLevel = division ("Divisi"): terlihat oleh admin/pimpinan dan petugas divisi pemilik (serta pengunggahnya).
+### 3. Visibilitas & kepemilikan dokumen
+- `accessLevel = public` ("Publik (semua divisi)"): terlihat oleh pengguna yang login sesuai peran.
+- `accessLevel = division` ("Divisi"): terlihat oleh admin/pimpinan dan petugas divisi pemilik (serta pengunggahnya).
 - Admin/pimpinan dapat melihat semua dokumen; petugas dibatasi oleh visibilitas/divisi.
+- **Kepemilikan tampilan**: "Dokumen Saya" hanya memuat dokumen dengan `uploadedById` milik user login.
+- **Pengelolaan tetap kolaboratif per divisi**: petugas dalam divisi yang sama tetap dapat mengelola dokumen milik divisi tersebut (edit/ganti berkas/arsip/ajukan review) sesuai izin, meskipun dokumen dibuat petugas lain.
+- Dokumen publik/divisi lain yang bukan milik user bisa terlihat di menu Dokumen (sesuai akses), tetapi tidak masuk Dokumen Saya.
 
 ### 4. Versioning dokumen
 - Versi 1 dibuat saat dokumen diunggah.
@@ -145,6 +151,7 @@ one/draft/approved/rejected (bukan saat in_review).
 ### 9. Log aktivitas & dashboard
 - Log aktivitas mencatat aksi penting: login/logout, CRUD data, unduh/pratinjau, submit/keputusan review, ekspor, dll.
 - Dashboard menampilkan statistik dari query database (bukan nilai hardcoded), termasuk statistik review/divisi.
+- Dashboard menampilkan ringkasan "Dokumen Saya" dan daftar dokumen terbaru milik user.
 
 ## Struktur schema (ringkas)
 

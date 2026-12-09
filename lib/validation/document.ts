@@ -25,6 +25,7 @@ export const DocumentFilterSchema = z.object({
   divisionId: z.string().trim().optional().default(""),
   status: z.enum(["active", "archived", "all"]).optional().default("active"),
   reviewStatus: z.enum(["all", "none", "draft", "in_review", "changes_requested", "approved", "rejected"]).optional().default("all"),
+  scope: z.enum(["all", "mine", "division"]).optional().default("all"),
   year: z.string().trim().optional().default("").refine((value) => value === "" || /^\d{4}$/.test(value), { error: "Tahun tidak valid." }),
   dateFrom: dateInput("Tanggal awal"),
   dateTo: dateInput("Tanggal akhir"),

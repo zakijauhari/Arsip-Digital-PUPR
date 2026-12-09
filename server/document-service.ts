@@ -24,13 +24,14 @@ export type DocumentListItem = {
   accessLevel: string;
   reviewStatus: string;
   uploaderName: string;
+  uploadedById: string;
 };
 
 export type DocumentListResult = { items: DocumentListItem[]; total: number; page: number; perPage: number; pageCount: number };
 
 const DOCUMENT_SELECT = {
   id: true, title: true, documentNumber: true, divisionId: true, documentDate: true, createdAt: true,
-  status: true, accessLevel: true, reviewStatus: true,
+  status: true, accessLevel: true, reviewStatus: true, uploadedById: true,
   category: { select: { name: true } },
   division: { select: { name: true } },
   uploadedBy: { select: { name: true } },
@@ -70,6 +71,8 @@ export function buildDocumentWhere(filter: DocumentFilterInput, actor?: Actor): 
   if (filter.reviewStatus !== "all") and.push({ reviewStatus: filter.reviewStatus });
   if (filter.categoryId) and.push({ categoryId: filter.categoryId });
   if (filter.divisionId) and.push({ divisionId: filter.divisionId });
+  if (actor && filter.scope === "mine") and.push({ uploadedById: actor.id });
+  if (actor && filter.scope === "division") and.push({ divisionId: actor.divisionId ?? "__none__" });
   const q = filter.q.trim();
   if (q) {
     and.push({ OR: [
@@ -95,7 +98,7 @@ export async function listDocuments(filter: DocumentFilterInput, actor: Actor): 
     items: rows.map((row) => ({
       id: row.id, title: row.title, documentNumber: row.documentNumber, categoryName: row.category.name,
       divisionName: row.division?.name ?? null, divisionId: row.divisionId, documentDate: row.documentDate, createdAt: row.createdAt,
-      status: row.status, accessLevel: row.accessLevel, reviewStatus: row.reviewStatus, uploaderName: row.uploadedBy.name,
+      status: row.status, accessLevel: row.accessLevel, reviewStatus: row.reviewStatus, uploaderName: row.uploadedBy.name, uploadedById: row.uploadedById,
     })),
     total, page, perPage, pageCount: Math.max(1, Math.ceil(total / perPage)),
   };
@@ -306,11 +309,12 @@ export async function addReviewComment(input: { id: string; actor: Actor; body: 
 // --- Dashboard ---
 export type DashboardSummary = {
   totalActive: number; totalArchived: number; addedThisMonth: number; activeCategories: number; activeUsers: number;
-  inReview: number;
+  inReview: number; myTotal: number; myInReview: number; actorDivisionName: string | null;
   monthlyTrend: { label: string; count: number }[];
   categoryDistribution: { name: string; count: number }[];
   divisionDistribution: { name: string; count: number }[];
   recentDocuments: DocumentListItem[];
+  myRecentDocuments: DocumentListItem[];
 };
 
 function monthLabel(date: Date): string {
@@ -323,17 +327,24 @@ export async function getDashboardSummary(actor: Actor): Promise<DashboardSummar
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const trendStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
   const scope = { deletedAt: null, ...visibleWhere(actor) } as Prisma.DocumentWhereInput;
-  const [totalActive, totalArchived, addedThisMonth, activeCategories, activeUsers, inReview, recentRows, trendRows, grouped, groupedDiv] = await Promise.all([
+  const myScope = { ...scope, uploadedById: actor.id } as Prisma.DocumentWhereInput;
+  const isStaff = actor.role === ROLES.ARCHIVIST;
+  const divisionScope = isStaff ? { divisionId: actor.divisionId ?? "__none__" } : {};
+  const activeUsersWhere = isStaff ? { isActive: true, divisionId: actor.divisionId ?? "__none__" } : { isActive: true };
+  const [totalActive, totalArchived, addedThisMonth, activeCategories, activeUsers, inReview, recentRows, trendRows, grouped, groupedDiv, myTotal, myInReview, myRecentRows] = await Promise.all([
     prisma.document.count({ where: { ...scope, status: "active" } }),
     prisma.document.count({ where: { ...scope, status: "archived" } }),
     prisma.document.count({ where: { ...scope, createdAt: { gte: startOfMonth } } }),
     prisma.category.count({ where: { isActive: true } }),
-    prisma.user.count({ where: { isActive: true } }),
+    prisma.user.count({ where: activeUsersWhere }),
     prisma.document.count({ where: { ...scope, reviewStatus: "in_review" } }),
     prisma.document.findMany({ where: scope, orderBy: { createdAt: "desc" }, take: 5, select: DOCUMENT_SELECT }),
     prisma.document.findMany({ where: { ...scope, createdAt: { gte: trendStart } }, select: { createdAt: true } }),
     prisma.document.groupBy({ by: ["categoryId"], where: { ...scope, status: "active" }, _count: { _all: true } }),
-    prisma.document.groupBy({ by: ["divisionId"], where: { ...scope, status: "active" }, _count: { _all: true } }),
+    prisma.document.groupBy({ by: ["divisionId"], where: { ...scope, status: "active", ...divisionScope }, _count: { _all: true } }),
+    prisma.document.count({ where: myScope }),
+    prisma.document.count({ where: { ...myScope, reviewStatus: "in_review" } }),
+    prisma.document.findMany({ where: myScope, orderBy: { createdAt: "desc" }, take: 5, select: DOCUMENT_SELECT }),
   ]);
   const monthlyTrend: { label: string; count: number }[] = [];
   for (let i = 5; i >= 0; i -= 1) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); monthlyTrend.push({ label: monthLabel(d), count: 0 }); }
@@ -342,18 +353,31 @@ export async function getDashboardSummary(actor: Actor): Promise<DashboardSummar
   const catNames = sortedGroups.length ? await prisma.category.findMany({ where: { id: { in: sortedGroups.map((g) => g.categoryId) } }, select: { id: true, name: true } }) : [];
   const catMap = new Map(catNames.map((c) => [c.id, c.name]));
   const categoryDistribution = sortedGroups.map((g) => ({ name: catMap.get(g.categoryId) ?? "Tanpa kategori", count: g._count._all }));
-  const sortedDiv = [...groupedDiv].sort((a, b) => b._count._all - a._count._all).slice(0, 8);
-  const divIds = sortedDiv.map((g) => g.divisionId).filter((v): v is string => !!v);
-  const divNames = divIds.length ? await prisma.division.findMany({ where: { id: { in: divIds } }, select: { id: true, name: true } }) : [];
-  const divMap = new Map(divNames.map((d) => [d.id, d.name]));
-  const divisionDistribution = sortedDiv.map((g) => ({ name: g.divisionId ? (divMap.get(g.divisionId) ?? "Divisi") : "Tanpa divisi", count: g._count._all }));
+  let actorDivisionName: string | null = null;
+  let divisionDistribution: { name: string; count: number }[] = [];
+  if (isStaff) {
+    // petugas: hanya divisinya sendiri
+    actorDivisionName = actor.divisionId ? (await prisma.division.findUnique({ where: { id: actor.divisionId }, select: { name: true } }))?.name ?? null : null;
+    const divName = actorDivisionName ?? "Belum ada divisi";
+    const count = groupedDiv.reduce((sum, g) => sum + g._count._all, 0);
+    divisionDistribution = [{ name: divName, count }];
+  } else {
+    actorDivisionName = actor.divisionId ? (await prisma.division.findUnique({ where: { id: actor.divisionId }, select: { name: true } }))?.name ?? null : null;
+    const sortedDiv = [...groupedDiv].sort((a, b) => b._count._all - a._count._all).slice(0, 8);
+    const divIds = sortedDiv.map((g) => g.divisionId).filter((v): v is string => !!v);
+    const divNames = divIds.length ? await prisma.division.findMany({ where: { id: { in: divIds } }, select: { id: true, name: true } }) : [];
+    const divMap = new Map(divNames.map((d) => [d.id, d.name]));
+    divisionDistribution = sortedDiv.map((g) => ({ name: g.divisionId ? (divMap.get(g.divisionId) ?? "Divisi") : "Tanpa divisi", count: g._count._all }));
+  }
+  const mapRow = (row: { id: string; title: string; documentNumber: string | null; divisionId: string | null; documentDate: Date | null; createdAt: Date; status: string; accessLevel: string; reviewStatus: string; uploadedById: string; category: { name: string }; division: { name: string } | null; uploadedBy: { name: string } }): DocumentListItem => ({
+    id: row.id, title: row.title, documentNumber: row.documentNumber, categoryName: row.category.name,
+    divisionName: row.division?.name ?? null, divisionId: row.divisionId, documentDate: row.documentDate, createdAt: row.createdAt,
+    status: row.status, accessLevel: row.accessLevel, reviewStatus: row.reviewStatus, uploaderName: row.uploadedBy.name, uploadedById: row.uploadedById,
+  });
   return {
-    totalActive, totalArchived, addedThisMonth, activeCategories, activeUsers, inReview, monthlyTrend, categoryDistribution, divisionDistribution,
-    recentDocuments: recentRows.map((row) => ({
-      id: row.id, title: row.title, documentNumber: row.documentNumber, categoryName: row.category.name,
-      divisionName: row.division?.name ?? null, divisionId: row.divisionId, documentDate: row.documentDate, createdAt: row.createdAt,
-      status: row.status, accessLevel: row.accessLevel, reviewStatus: row.reviewStatus, uploaderName: row.uploadedBy.name,
-    })),
+    totalActive, totalArchived, addedThisMonth, activeCategories, activeUsers, inReview, myTotal, myInReview, actorDivisionName, monthlyTrend, categoryDistribution, divisionDistribution,
+    recentDocuments: recentRows.map(mapRow),
+    myRecentDocuments: myRecentRows.map(mapRow),
   };
 }
 
@@ -363,7 +387,7 @@ export async function getPendingReviewDocuments(actor: Actor): Promise<DocumentL
   return rows.map((row) => ({
     id: row.id, title: row.title, documentNumber: row.documentNumber, categoryName: row.category.name,
     divisionName: row.division?.name ?? null, divisionId: row.divisionId, documentDate: row.documentDate, createdAt: row.createdAt,
-    status: row.status, accessLevel: row.accessLevel, reviewStatus: row.reviewStatus, uploaderName: row.uploadedBy.name,
+    status: row.status, accessLevel: row.accessLevel, reviewStatus: row.reviewStatus, uploaderName: row.uploadedBy.name, uploadedById: row.uploadedById,
   }));
 }
 

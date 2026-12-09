@@ -42,11 +42,13 @@ function TrendChart({ data }: { data: { label: string; count: number }[] }) {
 
 export default async function DashboardPage() {
   const user = await requirePermission(PERMISSIONS.DASHBOARD_VIEW);
-  const summary = await getDashboardSummary({ id: user.id, role: user.role, divisionId: user.divisionId });
+  const actor = { id: user.id, role: user.role, divisionId: user.divisionId };
+  const summary = await getDashboardSummary(actor);
   const showActivity = user.role !== ROLES.VIEWER;
   const recentActivities = showActivity ? await listRecentActivities(5) : [];
   const divisionMax = Math.max(1, ...summary.divisionDistribution.map((item) => item.count));
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
+  const divisionName = user.role === ROLES.ARCHIVIST ? (summary.actorDivisionName ?? "Belum ada divisi") : null;
   return (
     <div className="space-y-6">
       <section className="blueprint overflow-hidden rounded-3xl bg-sidebar p-6 text-sidebar-foreground shadow-xl shadow-sidebar/20 sm:p-8">
@@ -54,6 +56,7 @@ export default async function DashboardPage() {
           <div className="min-w-0">
             <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Halo, {firstName}</h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-sidebar-foreground/75">Ringkasan arsip dan alur review dokumen. Angka dihitung langsung dari basis data.</p>
+            {divisionName ? <p className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-sidebar-foreground/90 ring-1 ring-white/15">Divisi: {divisionName}</p> : null}
           </div>
           {can(user.role, PERMISSIONS.DOCUMENT_CREATE) ? (
             <Link href="/dokumen/baru" className={cn(buttonVariants({ size: "lg" }), "bg-sidebar-primary text-sidebar-primary-foreground shadow-none hover:bg-sidebar-primary/90")}><Plus className="size-4" aria-hidden="true" />Tambah dokumen</Link>
@@ -64,7 +67,7 @@ export default async function DashboardPage() {
           <HeroStat label="Diarsipkan" value={summary.totalArchived} icon={Inbox} hint="Tersimpan" />
           <HeroStat label="Menunggu review" value={summary.inReview} icon={ClipboardCheck} hint="Butuh keputusan" />
           <HeroStat label="Kategori aktif" value={summary.activeCategories} icon={FolderOpen} />
-          <HeroStat label="Pengguna aktif" value={summary.activeUsers} icon={Users} />
+          <HeroStat label={user.role === ROLES.ARCHIVIST ? "Pengguna aktif (divisi)" : "Pengguna aktif"} value={summary.activeUsers} icon={Users} />
         </div>
       </section>
 
@@ -74,7 +77,7 @@ export default async function DashboardPage() {
           <CardContent><TrendChart data={summary.monthlyTrend} /></CardContent>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Dokumen per divisi</CardTitle><CardDescription>Dokumen aktif per divisi (sesuai akses Anda).</CardDescription></CardHeader>
+          <CardHeader><CardTitle>{user.role === ROLES.ARCHIVIST ? "Dokumen divisi saya" : "Dokumen per divisi"}</CardTitle><CardDescription>{user.role === ROLES.ARCHIVIST ? "Jumlah dokumen aktif pada divisi Anda." : "Dokumen aktif per divisi (sesuai akses Anda)."}</CardDescription></CardHeader>
           <CardContent>
             {summary.divisionDistribution.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada data.</p> : (
               <ul className="space-y-4">{summary.divisionDistribution.map((item, index) => (
@@ -88,6 +91,21 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {summary.myRecentDocuments.length > 0 ? (
+        <Card>
+          <CardHeader><div className="flex items-start justify-between gap-3"><div><CardTitle>Dokumen saya</CardTitle><CardDescription className="mt-1">Dokumen yang Anda unggah (terbaru).</CardDescription></div><Link href="/dokumen?scope=mine" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">Lihat semua</Link></div></CardHeader>
+          <CardContent className="px-0">
+            <ul className="divide-y divide-border/60">{summary.myRecentDocuments.map((document) => (
+              <li key={document.id}><Link href={`/dokumen/${document.id}`} className="group flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary"><FileText className="size-[1.125rem]" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold group-hover:text-primary">{document.title}</span><span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground"><span>{document.divisionName ?? "Tanpa divisi"}</span>{document.documentNumber ? <span className="font-mono">{document.documentNumber}</span> : null}</span></span>
+                <span className="hidden shrink-0 flex-col items-end gap-1.5 sm:flex"><span className="flex gap-1.5"><StatusBadge status={document.status} /><ReviewBadge status={document.reviewStatus} /></span><span className="text-xs text-muted-foreground">{formatDateID(document.documentDate ?? document.createdAt)}</span></span>
+              </Link></li>
+            ))}</ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className={cn("grid gap-6", showActivity && "lg:grid-cols-5")}>
         <Card className={cn(showActivity && "lg:col-span-3")}>
