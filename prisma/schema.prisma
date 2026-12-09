@@ -1,12 +1,4 @@
-// Skema Prisma untuk ArsipDigital-PUPR (Sistem Informasi Arsip Dokumen PUPR)
-//
-// Catatan portabilitas:
-// - Nilai `role`, `status`, dan `access_level` disimpan sebagai String dan
-//   divalidasi di lapisan aplikasi (Zod). Ini membuat skema tetap portabel
-//   antara SQLite (pengembangan) dan PostgreSQL (deployment) tanpa bergantung
-//   pada enum native database.
-// - `tags` disimpan sebagai String sederhana (dipisah koma) untuk MVP.
-
+// Skema Prisma untuk ArsipDigital-PUPR
 generator client {
   provider = "prisma-client"
   output   = "../lib/generated/prisma"
@@ -15,7 +7,6 @@ generator client {
 datasource db {
   provider = "sqlite"
 }
-
 model User {
   id           String    @id @default(cuid())
   name         String
@@ -23,17 +14,36 @@ model User {
   email        String    @unique
   passwordHash String
   role         String // admin | archivist | viewer
+  divisionId   String?
+  division     Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  documents        Document[]    @relation("DocumentUploader")
-  archivedDocuments Document[]   @relation("DocumentArchiver")
-  categories       Category[]
-  activityLogs     ActivityLog[]
+  documents         Document[]        @relation("DocumentUploader")
+  archivedDocuments Document[]        @relation("DocumentArchiver")
+  categories        Category[]
+  activityLogs      ActivityLog[]
+  versionsCreated   DocumentVersion[] @relation("VersionEditor")
+  reviewComments    ReviewComment[]   @relation("ReviewAuthor")
 
   @@index([role])
+  @@index([isActive])
+  @@index([divisionId])
+}
+
+model Division {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     User[]
+  documents Document[]
+
   @@index([isActive])
 }
 
@@ -54,21 +64,23 @@ model Category {
 }
 
 model Document {
-  id            String    @id @default(cuid())
+  id             String    @id @default(cuid())
   documentNumber String?
-  title         String
-  categoryId    String
-  category      Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  documentType  String?
-  documentDate  DateTime?
-  receivedDate  DateTime?
-  unitName      String?
-  sender        String?
-  recipient     String?
-  description   String?
-  tags          String?
-  note          String?
-  accessLevel   String    @default("internal") // internal | restricted
+  title          String
+  categoryId     String
+  category       Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  documentType   String?
+  documentDate   DateTime?
+  receivedDate   DateTime?
+  divisionId     String?
+  division       Division? @relation(fields: [divisionId], references: [id], onDelete: SetNull)
+  sender         String?
+  recipient      String?
+  description    String?
+  tags           String?
+  note           String?
+  accessLevel    String    @default("public") // public | division
+  reviewStatus   String    @default("none") // none | draft | in_review | changes_requested | approved | rejected
 
   originalFileName String
   storedFileName   String
@@ -79,35 +91,89 @@ model Document {
   uploadedById String
   uploadedBy   User   @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
 
-  status     String    @default("active") // active | archived
-  archivedAt DateTime?
+  status       String    @default("active") // active | archived
+  archivedAt   DateTime?
   archivedById String?
-  archivedBy User?    @relation("DocumentArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
+  archivedBy   User?     @relation("DocumentArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
+  versions DocumentVersion[]
+  comments ReviewComment[]
+
   @@index([title])
   @@index([documentNumber])
   @@index([categoryId])
+  @@index([divisionId])
   @@index([documentDate])
   @@index([status])
+  @@index([reviewStatus])
+  @@index([createdAt])
+}
+
+model DocumentVersion {
+  id               String   @id @default(cuid())
+  documentId       String
+  document         Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionNumber    Int
+  title            String
+  documentNumber   String?
+  categoryId       String
+  documentType     String?
+  documentDate     DateTime?
+  receivedDate     DateTime?
+  divisionId       String?
+  sender           String?
+  recipient        String?
+  description      String?
+  tags             String?
+  note             String?
+  accessLevel      String
+  originalFileName String
+  storedFileName   String
+  storagePath      String
+  mimeType         String
+  fileSize         Int
+  changeNote       String?
+  createdById      String
+  createdBy        User     @relation("VersionEditor", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt        DateTime @default(now())
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId])
+  @@index([createdById])
+}
+
+model ReviewComment {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  action     String   // submit | approve | request_changes | reject | comment
+  body       String?
+  createdAt  DateTime @default(now())
+
+  @@index([documentId])
+  @@index([authorId])
   @@index([createdAt])
 }
 
 model ActivityLog {
-  id         String   @id @default(cuid())
-  userId     String?
-  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  action     String
-  entityType String?
-  entityId   String?
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action      String
+  entityType  String?
+  entityId    String?
   description String?
-  ipAddress  String?
-  createdAt  DateTime @default(now())
+  ipAddress   String?
+  createdAt   DateTime @default(now())
 
   @@index([action])
   @@index([createdAt])
   @@index([userId])
 }
+

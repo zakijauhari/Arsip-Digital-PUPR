@@ -10,13 +10,13 @@ describe("lib/validation/document (DocumentMetadataSchema)", () => {
     const result = DocumentMetadataSchema.safeParse({
       title: "Surat Undangan",
       categoryId: "cat-1",
-      accessLevel: "internal",
+      accessLevel: "public",
     });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.documentNumber).toBe("");
       expect(result.data.tags).toBe("");
-      expect(result.data.accessLevel).toBe("internal");
+      expect(result.data.accessLevel).toBe("public");
     }
   });
 
@@ -24,7 +24,7 @@ describe("lib/validation/document (DocumentMetadataSchema)", () => {
     const result = DocumentMetadataSchema.safeParse({
       title: "   ",
       categoryId: "",
-      accessLevel: "internal",
+      accessLevel: "division",
     });
     expect(result.success).toBe(false);
   });
@@ -42,7 +42,7 @@ describe("lib/validation/document (DocumentMetadataSchema)", () => {
     const result = DocumentMetadataSchema.safeParse({
       title: "Dokumen",
       categoryId: "cat-1",
-      accessLevel: "internal",
+      accessLevel: "division",
       documentDate: "2026-02-30",
     });
     expect(result.success).toBe(false);

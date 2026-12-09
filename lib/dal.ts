@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -12,15 +12,11 @@ export type CurrentUser = {
   username: string;
   email: string;
   role: Role;
+  divisionId: string | null;
   isActive: boolean;
   lastLoginAt: Date | null;
 };
 
-/**
- * Data Access Layer: verifikasi sesi + ambil data pengguna terkini dari
- * database. Mengembalikan null bila tidak ada sesi valid / akun nonaktif
- * / kata sandi sudah berubah sejak sesi dibuat.
- */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await getSession();
   if (!session.userId) return null;
@@ -33,6 +29,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       username: true,
       email: true,
       role: true,
+      divisionId: true,
       isActive: true,
       lastLoginAt: true,
       passwordHash: true,
@@ -41,11 +38,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   if (!user || !user.isActive || !isRole(user.role)) return null;
 
-  // Sesi lama otomatis ditolak bila kata sandi telah berubah/direset.
-  if (
-    !session.passwordMarker ||
-    session.passwordMarker !== passwordMarker(user.passwordHash)
-  ) {
+  if (!session.passwordMarker || session.passwordMarker !== passwordMarker(user.passwordHash)) {
     return null;
   }
 
@@ -55,19 +48,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     username: user.username,
     email: user.email,
     role: user.role,
+    divisionId: user.divisionId,
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt,
   };
 });
 
-/** Untuk halaman: arahkan ke /login bila belum terautentikasi. */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
 }
 
-/** Untuk halaman: arahkan ke /forbidden bila izin tidak cukup. */
 export async function requirePermission(permission: Permission): Promise<CurrentUser> {
   const user = await requireUser();
   if (!can(user.role, permission)) redirect("/forbidden");

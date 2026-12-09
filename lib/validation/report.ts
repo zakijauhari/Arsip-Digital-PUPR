@@ -1,13 +1,13 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import { dateInput } from "@/lib/validation/common";
 
-/** Filter laporan (prd.md §5.8). */
 export const ReportFilterSchema = z.object({
+  categoryId: z.string().trim().optional().default(""),
+  divisionId: z.string().trim().optional().default(""),
+  status: z.enum(["all", "active", "archived"]).optional().default("all"),
+  reviewStatus: z.enum(["all", "none", "draft", "in_review", "changes_requested", "approved", "rejected"]).optional().default("all"),
+  year: z.string().trim().optional().default("").refine((v) => v === "" || /^\d{4}$/.test(v), { error: "Tahun tidak valid." }),
   dateFrom: dateInput("Tanggal awal"),
   dateTo: dateInput("Tanggal akhir"),
-  categoryId: z.string().trim().optional().default(""),
-  unitName: z.string().trim().optional().default(""),
-  status: z.enum(["active", "archived", "all"]).optional().default("all"),
 });
-
 export type ReportFilterInput = z.infer<typeof ReportFilterSchema>;
