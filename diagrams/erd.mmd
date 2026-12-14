@@ -1,0 +1,134 @@
+erDiagram
+    USER ||--o{ DOCUMENT : "uploads"
+    USER ||--o{ DOCUMENT : "archives"
+    USER ||--o{ CATEGORY : "creates"
+    USER ||--o{ ACTIVITY_LOG : "performs"
+    USER ||--o{ DOCUMENT_VERSION : "creates versions"
+    USER ||--o{ REVIEW_COMMENT : "writes"
+    USER }|--|| DIVISION : "belongs to"
+
+    DIVISION ||--o{ USER : "has members"
+    DIVISION ||--o{ DOCUMENT : "owns"
+
+    CATEGORY ||--o{ DOCUMENT : "classifies"
+
+    DOCUMENT ||--o{ DOCUMENT_VERSION : "has versions"
+    DOCUMENT ||--o{ REVIEW_COMMENT : "has comments"
+    DOCUMENT }|--|| CATEGORY : "categorized by"
+    DOCUMENT }|--|| DIVISION : "assigned to"
+
+    DOCUMENT_VERSION }|--|| DOCUMENT : "belongs to"
+    DOCUMENT_VERSION }|--|| USER : "created by"
+
+    REVIEW_COMMENT }|--|| DOCUMENT : "refers to"
+    REVIEW_COMMENT }|--|| USER : "authored by"
+
+    USER {
+        string id PK
+        string name
+        string username UK
+        string email UK
+        string passwordHash
+        string role "admin | archivist | viewer"
+        string divisionId FK
+        boolean isActive
+        datetime lastLoginAt
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    DIVISION {
+        string id PK
+        string name
+        string slug UK
+        boolean isActive
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    CATEGORY {
+        string id PK
+        string name
+        string slug UK
+        string description
+        string createdById FK
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    DOCUMENT {
+        string id PK
+        string documentNumber
+        string title
+        string categoryId FK
+        string documentType
+        datetime documentDate
+        datetime receivedDate
+        string divisionId FK
+        string sender
+        string recipient
+        string description
+        string tags
+        string note
+        string accessLevel "public | division"
+        string reviewStatus "none | draft | in_review | changes_requested | approved | rejected"
+        string originalFileName
+        string storedFileName
+        string storagePath
+        string mimeType
+        int fileSize
+        string uploadedById FK
+        string status "active | archived"
+        datetime archivedAt
+        string archivedById FK
+        datetime createdAt
+        datetime updatedAt
+        datetime deletedAt
+    }
+
+    DOCUMENT_VERSION {
+        string id PK
+        string documentId FK
+        int versionNumber
+        string title
+        string documentNumber
+        string categoryId FK
+        string documentType
+        datetime documentDate
+        datetime receivedDate
+        string divisionId FK
+        string sender
+        string recipient
+        string description
+        string tags
+        string note
+        string accessLevel
+        string originalFileName
+        string storedFileName
+        string storagePath
+        string mimeType
+        int fileSize
+        string changeNote
+        string createdById FK
+        datetime createdAt
+    }
+
+    REVIEW_COMMENT {
+        string id PK
+        string documentId FK
+        string authorId FK
+        string action "submit | approve | request_changes | reject | comment"
+        string body
+        datetime createdAt
+    }
+
+    ACTIVITY_LOG {
+        string id PK
+        string userId FK
+        string action
+        string entityType
+        string entityId
+        string description
+        string ipAddress
+        datetime createdAt
+    }

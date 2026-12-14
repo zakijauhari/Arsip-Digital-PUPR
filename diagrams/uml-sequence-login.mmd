@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant U as User (Admin/Petugas/Pimpinan)
+    participant UI as Login Page
+    participant AS as Auth Service
+    participant DB as Database
+    participant S as Session (Cookie)
+
+    U->>UI: Masukkan username/email + password
+    UI->>AS: authenticate(identifier, password)
+    AS->>DB: Cari user by username/email
+    DB-->>AS: Return user data
+    AS->>AS: Verify password (argon2)
+    alt Password valid & active
+        AS-->>UI: Return user object
+        UI->>S: createSession(userId, username, role, ...)
+        S-->>UI: Session cookie set
+        UI->>UI: redirect /dashboard
+    else Invalid credentials
+        AS-->>UI: Return null
+        UI->>UI: Tampilkan error "Username/email atau kata sandi salah"
+    end

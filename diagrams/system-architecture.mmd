@@ -1,0 +1,46 @@
+flowchart TB
+    subgraph Client["Client Browser"]
+        UI[Next.js Frontend<br/>React 19 + Tailwind CSS]
+        AuthUI[Auth UI Login Form]
+    end
+
+    subgraph Server["Next.js Server Node.js"]
+        API[API Routes<br/>app/api/dokumen app/api/laporan]
+        Actions[Server Actions<br/>features/*/actions.ts]
+        Services[Business Logic<br/>server/*-service.ts]
+        DAL[Data Access Layer<br/>lib/dal.ts lib/prisma.ts]
+    end
+
+    subgraph Data["Data Layer"]
+        Prisma[(Prisma Client ORM)]
+        SQLite[(SQLite Database dev.db)]
+        Storage[File Storage<br/>storage/private]
+    end
+
+    subgraph Auth["Authentication"]
+        Session[iron-session<br/>Encrypted Cookie]
+        Argon2[node-rs-argon2<br/>Password Hashing]
+    end
+
+    UI -->|HTTP Request| API
+    UI -->|Server Action| Actions
+    Actions --> Services
+    API --> Services
+    Services --> DAL
+    DAL --> Prisma
+    Prisma --> SQLite
+    Services --> Storage
+    
+    Auth -->|verify| Services
+    Auth -->|hash/compare| Argon2
+    Session -->|cookie| UI
+    
+    classDef client fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef server fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef data fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef auth fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+
+    class UI,AuthUI client
+    class API,Actions,Services,DAL server
+    class Prisma,SQLite,Storage data
+    class Session,Argon2 auth

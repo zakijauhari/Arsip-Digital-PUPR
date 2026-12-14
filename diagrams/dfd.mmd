@@ -1,0 +1,105 @@
+flowchart TD
+    %% External Entities
+    Admin(("Admin"))
+    Petugas(("Petugas / Archivist"))
+    Pimpinan(("Pimpinan / Viewer"))
+    
+    %% Processes
+    Login(("Login & Autentikasi"))
+    Dashboard(("Dashboard & Ringkasan"))
+    DokumenList(("Daftar Dokumen"))
+    DokumenCreate(("Buat Dokumen Baru"))
+    DokumenEdit(("Edit Metadata Dokumen"))
+    DokumenReplace(("Ganti Berkas Dokumen"))
+    DokumenDetail(("Detail Dokumen"))
+    Review(("Review & Keputusan Pimpinan"))
+    Arsip(("Arsipkan / Pulihkan Dokumen"))
+    Kategori(("Kelola Kategori"))
+    Divisi(("Kelola Divisi"))
+    Pengguna(("Kelola Pengguna"))
+    Laporan(("Laporan"))
+    LogAktivitas(("Log Aktivitas"))
+    Profil(("Profil Pengguna"))
+    
+    %% Data Stores
+    DB[("Database SQLite")]
+    Storage[["File Storage<br/>(storage/private)"]]
+    
+    %% Data Flows
+    Admin -->|Username + Password| Login
+    Petugas -->|Username + Password| Login
+    Pimpinan -->|Username + Password| Login
+    
+    Login -->|Session Cookie| DB
+    Login -->|Session Cookie| Storage
+    
+    Admin --> Dashboard
+    Petugas --> Dashboard
+    Pimpnin --> Dashboard
+    
+    Dashboard -->|Query| DB
+    DB -->|Data| Dashboard
+    
+    DokumenList -->|Filter & Search| DB
+    DB -->|Document List| DokumenList
+    
+    Admin --> DokumenCreate
+    Petugas --> DokumenCreate
+    
+    DokumenCreate -->|Metadata + File| DB
+    DokumenCreate -->|File Upload| Storage
+    Storage -->|Confirmation| DokumenCreate
+    
+    DokumenList -->|Select Document| DokumenDetail
+    DokumenDetail -->|Metadata + File Info| DB
+    
+    Admin -->|Edit| DokumenEdit
+    Petugas -->|Edit| DokumenEdit
+    
+    DokumenEdit -->|Updated Metadata| DB
+    DB -->|New Version| DokumenEdit
+    
+    DokumenDetail -->|Replace File| DokumenReplace
+    DokumenReplace -->|New File| Storage
+    DokumenReplace -->|New Version| DB
+    
+    DokumenDetail -->|Submit for Review| Review
+    Pimpnin -->|Decide Review| Review
+    
+    Review -->|Update reviewStatus| DB
+    Review -->|Create Comment| DB
+    
+    DokumenDetail -->|Archive / Restore| Arsip
+    Arsip -->|Update status| DB
+    
+    Admin --> Kategori
+    Admin --> Divisi
+    Admin --> Pengguna
+    
+    Kategori -->|CRUD| DB
+    Divisi -->|CRUD| DB
+    Pengguna -->|CRUD| DB
+    
+    Admin --> Laporan
+    Petugas --> Laporan
+    Pimpnin --> Laporan
+    
+    Laporan -->|Aggregate| DB
+    
+    Admin --> LogAktivitas
+    LogAktivitas -->|Read| DB
+    
+    Admin --> Profil
+    Petugas --> Profil
+    Pimpnin --> Profil
+    
+    Profil -->|Read/Update| DB
+    
+    %% Styling
+    classDef external fill:#f9f,stroke:#333,stroke-width:2px
+    classDef process fill:#bbf,stroke:#333,stroke-width:2px
+    classDef datastore fill:#bfb,stroke:#333,stroke-width:2px
+    
+    class Admin,Petugas,Pimpnin external
+    class Login,Dashboard,DokumenList,DokumenCreate,DokumenEdit,DokumenReplace,DokumenDetail,Review,Arsip,Kategori,Divisi,Pengguna,Laporan,LogAktivitas,Profil process
+    class DB,Storage datastore

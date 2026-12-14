@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant U as Petugas / Admin
+    participant UI as Dokumen Baru Page
+    participant DS as Document Service
+    participant DB as Database
+    participant FS as File Storage
+    participant AL as Activity Log
+
+    U->>UI: Isi form metadata + upload file
+    UI->>DS: createDocument(metadata, file, actor)
+    DS->>DS: Validasi kategori aktif
+    DS->>FS: savePrivateFile(buffer, extension)
+    FS-->>DS: Return stored file info
+    DS->>DB: INSERT document + version (v1)
+    alt submitForReview == "1"
+        DS->>DB: INSERT review comment (action: submit)
+        DS->>DB: UPDATE reviewStatus = "in_review"
+    else
+        DS->>DB: UPDATE reviewStatus = "none"
+    end
+    DS->>AL: logActivity(DOCUMENT_CREATE)
+    DB-->>DS: Return created document
+    DS-->>UI: Return document result
+    UI->>UI: redirect /dokumen/{id}?status=created

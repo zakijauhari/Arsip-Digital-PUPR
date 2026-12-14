@@ -1,0 +1,176 @@
+classDiagram
+    class User {
+        +String id
+        +String name
+        +String username
+        +String email
+        +String passwordHash
+        +String role
+        +String? divisionId
+        +boolean isActive
+        +DateTime? lastLoginAt
+        +DateTime createdAt
+        +DateTime updatedAt
+        +authenticate(identifier, password) User
+        +createSession() void
+    }
+
+    class Division {
+        +String id
+        +String name
+        +String slug
+        +boolean isActive
+        +DateTime createdAt
+        +DateTime updatedAt
+    }
+
+    class Category {
+        +String id
+        +String name
+        +String slug
+        +String? description
+        +String? createdById
+        +DateTime createdAt
+        +DateTime updatedAt
+    }
+
+    class Document {
+        +String id
+        +String? documentNumber
+        +String title
+        +String categoryId
+        +String? documentType
+        +DateTime? documentDate
+        +DateTime? receivedDate
+        +String? divisionId
+        +String? sender
+        +String? recipient
+        +String? description
+        +String? tags
+        +String? note
+        +String accessLevel
+        +String reviewStatus
+        +String originalFileName
+        +String storedFileName
+        +String storagePath
+        +String mimeType
+        +int fileSize
+        +String uploadedById
+        +String status
+        +DateTime? archivedAt
+        +String? archivedById
+        +DateTime createdAt
+        +DateTime updatedAt
+        +DateTime? deletedAt
+        +archive() void
+        +restore() void
+        +submitForReview() void
+    }
+
+    class DocumentVersion {
+        +String id
+        +String documentId
+        +int versionNumber
+        +String title
+        +String? documentNumber
+        +String categoryId
+        +String? documentType
+        +DateTime? documentDate
+        +DateTime? receivedDate
+        +String? divisionId
+        +String? sender
+        +String? recipient
+        +String? description
+        +String? tags
+        +String? note
+        +String accessLevel
+        +String originalFileName
+        +String storedFileName
+        +String storagePath
+        +String mimeType
+        +int fileSize
+        +String? changeNote
+        +String createdById
+        +DateTime createdAt
+    }
+
+    class ReviewComment {
+        +String id
+        +String documentId
+        +String authorId
+        +String action
+        +String? body
+        +DateTime createdAt
+    }
+
+    class ActivityLog {
+        +String id
+        +String? userId
+        +String action
+        +String? entityType
+        +String? entityId
+        +String? description
+        +String? ipAddress
+        +DateTime createdAt
+    }
+
+    class DocumentService {
+        +listDocuments(filter, actor) DocumentListResult
+        +getDocumentDetail(id, actor) Document
+        +createDocument(input) Document
+        +updateDocumentMetadata(input) Document
+        +replaceDocumentFile(input) Document
+        +archiveDocument(input) void
+        +restoreDocument(input) void
+        +submitForReview(input) void
+        +decideReview(input) void
+        +addReviewComment(input) ReviewComment
+    }
+
+    class AuthService {
+        +authenticate(identifier, password) User
+    }
+
+    class UserService {
+        +createUser(input) User
+        +updateUser(id, input) User
+        +setUserActive(id, active) void
+        +resetUserPassword(id, password) void
+        +listUsers(filter) UserListResult
+    }
+
+    class CategoryService {
+        +createCategory(input) Category
+        +updateCategory(id, input) Category
+        +setCategoryActive(id, active) void
+        +listCategories(filter) Category[]
+    }
+
+    class DivisionService {
+        +createDivision(input) Division
+        +toggleDivision(id) Division
+        +listDivisions() Division[]
+    }
+
+    class ReportService {
+        +getDashboardSummary(actor) DashboardSummary
+        +getPendingReviewDocuments(actor) Document[]
+    }
+
+    class ActivityLogService {
+        +logActivity(input) void
+    }
+
+    User "1" -- "0..*" Division : belongs to
+    Division "1" -- "0..*" User : has members
+    User "1" -- "0..*" Document : uploads
+    Document "1" -- "0..*" DocumentVersion : has versions
+    Document "1" -- "0..*" ReviewComment : has comments
+    Category "1" -- "0..*" Document : classifies
+    DocumentService ..> User : uses
+    DocumentService ..> Document : manages
+    AuthService ..> User : authenticates
+    UserService ..> User : manages
+    CategoryService ..> Category : manages
+    DivisionService ..> Division : manages
+    ReportService ..> Document : reports

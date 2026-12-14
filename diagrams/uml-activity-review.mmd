@@ -1,0 +1,47 @@
+flowchart TD
+    Start([Mulai])
+    
+    PetugasUpload[Petugas mengunggah dokumen]
+    SubmitReview[Ajukan ke Pimpinan?]
+    InReview[reviewStatus = in_review]
+    
+    PimpninReview[Pimpinan membuka halaman Review]
+    Decide[Keputusan: Setujui / Revisi / Tolak]
+    
+    Approved[reviewStatus = approved]
+    ChangesReq[reviewStatus = changes_requested]
+    Rejected[reviewStatus = rejected]
+    
+    PetugasRevise[Petugas mengubah dokumen/metadata]
+    Resubmit[Ajukan ulang ke review]
+    
+    Archive[Dokumen diarsipkan / dipulihkan]
+    End([Selesai])
+
+    Start --> PetugasUpload
+    PetugasUpload --> SubmitReview
+    
+    SubmitReview -->|Ya| InReview
+    SubmitReview -->|Tidak| Archive
+    
+    InReview --> PimpninReview
+    PimpninReview --> Decide
+    
+    Decide -->|Setujui| Approved
+    Decide -->|Minta Revisi| ChangesReq
+    Decide -->|Tolak| Rejected
+    
+    ChangesReq --> PetugasRevise
+    PetugasRevise --> Resubmit
+    Resubmit --> InReview
+    
+    Approved --> Archive
+    Rejected --> Archive
+    Archive --> End
+
+    style Start fill:#e1f5e1,stroke:#333
+    style End fill:#e1f5e1,stroke:#333
+    style InReview fill:#fff3cd,stroke:#333
+    style Approved fill:#d4edda,stroke:#333
+    style ChangesReq fill:#ffeeba,stroke:#333
+    style Rejected fill:#f8d7da,stroke:#333

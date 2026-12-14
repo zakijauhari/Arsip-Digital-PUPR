@@ -1,0 +1,79 @@
+flowchart LR
+    subgraph Fitur["Fitur Aplikasi"]
+        Dashboard[Dashboard]
+        DokumenList[Daftar Dokumen]
+        DokumenCreate[Buat Dokumen]
+        DokumenEdit[Edit Dokumen]
+        DokumenReplace[Ganti Berkas]
+        DokumenArchive[Arsipkan/Pulihkan]
+        DokumenReview[Ajukan Review]
+        ReviewDecide[Keputusan Review]
+        Kategori[Kelola Kategori]
+        Divisi[Kelola Divisi]
+        Pengguna[Kelola Pengguna]
+        Laporan[Laporan]
+        LogAktivitas[Log Aktivitas]
+        Profil[Profil]
+    end
+
+    subgraph Admin["Admin<br/>(Penuh Akses)"]
+        A1[✓ Dashboard]
+        A2[✓ Dokumen List]
+        A3[✓ Buat Dokumen]
+        A4[✓ Edit Dokumen]
+        A5[✓ Ganti Berkas]
+        A6[✓ Arsip/Pulihkan]
+        A7[✓ Ajukan Review]
+        A8[○ Keputusan Review]
+        A9[✓ Kelola Kategori]
+        A10[✓ Kelola Divisi]
+        A11[✓ Kelola Pengguna]
+        A12[✓ Laporan]
+        A13[✓ Log Aktivitas]
+        A14[✓ Profil]
+    end
+
+    subgraph Petugas["Petugas / Archivist<br/>(Batas Divisi)"]
+        P1[✓ Dashboard]
+        P2[✓ Dokumen List]
+        P3[✓ Buat Dokumen]
+        P4[✓ Edit Dokumen]
+        P5[✓ Ganti Berkas]
+        P6[✓ Arsip/Pulihkan]
+        P7[✓ Ajukan Review]
+        P8[○ Keputusan Review]
+        P9[✗ Kelola Kategori]
+        P10[✗ Kelola Divisi]
+        P11[✗ Kelola Pengguna]
+        P12[✓ Laporan]
+        P13[✗ Log Aktivitas]
+        P14[✓ Profil]
+    end
+
+    subgraph Pimpnin["Pimpinan / Viewer<br/>(Hanya Lihat & Review)"]
+        M1[✓ Dashboard]
+        M2[✓ Dokumen List]
+        M3[✗ Buat Dokumen]
+        M4[✗ Edit Dokumen]
+        M5[✗ Ganti Berkas]
+        M6[✗ Arsip/Pulihkan]
+        M7[✗ Ajukan Review]
+        M8[✓ Keputusan Review]
+        M9[✗ Kelola Kategori]
+        M10[✗ Kelola Divisi]
+        M11[✗ Kelola Pengguna]
+        M12[✓ Laporan]
+        M13[✗ Log Aktivitas]
+        M14[✓ Profil]
+    end
+
+    classDef allowed fill:#d4edda,stroke:#155724,stroke-width:1px
+    classDef denied fill:#f8d7da,stroke:#721c24,stroke-width:1px
+    classDef neutral fill:#e2e3e5,stroke:#383d41,stroke-width:1px
+
+    class A1,A2,A3,A4,A5,A6,A7,A9,A10,A11,A12,A13,A14 allowed
+    class A8 neutral
+    class P1,P2,P3,P4,P5,P6,P7,P12,P14 allowed
+    class P8,P9,P10,P11,P13 denied
+    class M1,M2,M8,M12,M14 allowed
+    class M3,M4,M5,M6,M7,M9,M10,M11,M13 denied

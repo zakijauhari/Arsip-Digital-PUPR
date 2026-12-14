@@ -1,0 +1,48 @@
+sequenceDiagram
+    participant P as Petugas
+    participant UI as Document Detail Page
+    participant DS as Document Service
+    participant DB as Database
+    participant PM as Pimpinan
+    participant RP as Review Page
+
+    P->>UI: Klik "Ajukan ke Pimpinan"
+    UI->>DS: submitForReview(id, actor)
+    DS->>DB: UPDATE reviewStatus = "in_review"
+    DS->>DB: INSERT review comment (action: submit)
+    DS-->>UI: Success
+    UI->>UI: Tampilkan alert berhasil
+
+    PM->>RP: Buka halaman Review
+    RP->>DS: getPendingReviewDocuments(actor)
+    DS->>DB: SELECT documents WHERE reviewStatus = "in_review"
+    DB-->>DS: Return pending docs
+    DS-->>RP: Return document list
+    RP->>PM: Tampilkan daftar dokumen review
+
+    PM->>RP: Pilih dokumen -> Detail
+    RP->>DS: getDocumentDetail(id, actor)
+    DS->>DB: SELECT document detail
+    DB-->>DS: Return document
+    DS-->>RP: Return document detail
+    RP->>PM: Tampilkan form keputusan (Setujui / Revisi / Tolak)
+
+    alt Setujui
+        PM->>RP: Isi komentar + klik Setujui
+        RP->>DS: decideReview(id, approved, comment)
+        DS->>DB: UPDATE reviewStatus = approved
+        DS->>DB: INSERT review comment action approve
+else if Minta Revisi
+        PM->>RP: Isi komentar + klik Minta Revisi
+        RP->>DS: decideReview(id, changes_requested, comment)
+        DS->>DB: UPDATE reviewStatus = changes_requested
+        DS->>DB: INSERT review comment action request_changes
+else Tolak
+        PM->>RP: Isi komentar + klik Tolak
+        RP->>DS: decideReview(id, rejected, comment)
+        DS->>DB: UPDATE reviewStatus = rejected
+        DS->>DB: INSERT review comment action reject
+end
+
+    DS-->>RP: Success
+    RP->>PM: Tampilkan alert keputusan tersimpan

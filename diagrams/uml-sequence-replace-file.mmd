@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant U as Petugas / Admin
+    participant UI as Ganti Berkas Page
+    participant DS as Document Service
+    participant DB as Database
+    participant FS as File Storage
+    participant AL as Activity Log
+
+    U->>UI: Pilih dokemen, klik "Ganti Berkas"
+    UI->>DS: replaceDocumentFile(id, file, actor)
+    DS->>DS: Validasi dokumen dapat dielola & tidak in_review
+    DS->>FS: savePrivateFile(newBuffer, extension)
+    FS-->>DS: Return new stored file info
+    DS->>DB: INSERT new document version (v+1)
+    DS->>DB: UPDATE document file info + reviewStatus
+    alt previous reviewStatus approved/rejected/changes_requested
+        DS->>DB: UPDATE reviewStatus = "draft"
+    end
+    DS->>AL: logActivity(DOCUMENT_REPLACE_FILE)
+    DS-->>UI: Return result
+    UI->>UI: redirect /dokumen/{id}
